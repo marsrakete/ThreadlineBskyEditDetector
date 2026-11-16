@@ -29,8 +29,25 @@ async function checkUnavailableRuntime() {
     } },
     document: {
       hidden: false,
-      createElement() {
-        return { content: { firstElementChild: { cloneNode() { return panel; } } } };
+      createElement(tagName) {
+        const element = {
+          tagName,
+          className: "",
+          textContent: "",
+          dataset: {},
+          children: [],
+          appendChild(child) {
+            this.children.push(child);
+            return child;
+          },
+        };
+        if (tagName === "template") {
+          element.content = {
+            firstElementChild: { cloneNode() { return panel; } },
+            appendChild() {},
+          };
+        }
+        return element;
       },
       documentElement: { appendChild() {} },
     },

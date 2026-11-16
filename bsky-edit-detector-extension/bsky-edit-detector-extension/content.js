@@ -33,6 +33,7 @@
     scanTimer = setTimeout(scanPage, SCAN_DELAY_MS);
   }
 
+  /** Zerlegt eine unterstützte Post-Adresse in Actor und Record-Schlüssel. @param {string} href Vollständige oder relative Post-Adresse. @returns {object|null} Aufgelöste Post-Daten oder null bei einer anderen Adresse. */
   function parsePostUrl(href) {
     let url;
     try {
@@ -465,12 +466,15 @@
     return data;
   }
 
+  /** Löst einen Handle in die zugehörige DID auf. @param {string} actor Handle oder bereits vorhandene DID. @returns {Promise<string|null>} DID oder null bei unbekanntem Handle. */
   async function resolveHandleToDid(actor) {
     if (actor.startsWith("did:")) return actor;
     const data = await xrpc("com.atproto.identity.resolveHandle", { handle: actor });
-    return data?.did || null;
+    if (data && typeof data.did === "string") return data.did;
+    return null;
   }
 
+  /** Lädt, normalisiert und puffert die Bearbeitungs- sowie PDS-Daten eines Posts. @param {object} parsed Aufgelöste Post-URL. @returns {Promise<object>} Bearbeitungs-, PDS- und Antwortdaten. */
   async function getPostEditInfo(parsed) {
     const cacheKey = `${parsed.actor}/${parsed.rkey}`;
     const cached = memoryCache.get(cacheKey);
@@ -510,16 +514,29 @@
         }
       }
 
+      let text = "";
+      let originalText = "";
+      let createdAt = "";
+      let updatedAt = "";
+      if (isPost) {
+        text = String(record.text || "");
+        createdAt = String(record.createdAt || "");
+      }
+      if (isEdited) {
+        originalText = String(record.originalText || "");
+        updatedAt = String(record.updatedAt || "");
+      }
+
       const value = {
         uri: `at://${did}/app.bsky.feed.post/${parsed.rkey}`,
         cid: String(recordResponse?.cid || ""),
         actorDid: did,
         sourceUrl: parsed.sourceUrl,
         isEdited,
-        text: isPost ? String(record.text || "") : "",
-        originalText: isEdited ? String(record.originalText || "") : "",
-        createdAt: isPost ? String(record.createdAt || "") : "",
-        updatedAt: isEdited ? String(record.updatedAt || "") : "",
+        text,
+        originalText,
+        createdAt,
+        updatedAt,
         pds,
         usesWsocialPds,
         usesWsocialHandle: isWsocialHandle(parsed.actor),
@@ -535,6 +552,7 @@
     return task;
   }
 
+  /** Stellt eine Netzaufgabe in die begrenzte Abrufwarteschlange. @param {Function} fn Asynchrone Aufgabe. @returns {Promise<unknown>} Ergebnis der eingeordneten Aufgabe. */
   function enqueue(fn) {
     return new Promise((resolve, reject) => {
       queue.push({ fn, resolve, reject });
@@ -542,6 +560,7 @@
     });
   }
 
+  /** Startet weitere wartende Netzaufgaben bis zum parallelen Limit. Keine Parameter. @returns {void} */
   function pumpQueue() {
     while (activeRequests < MAX_PARALLEL && queue.length > 0) {
       const job = queue.shift();
@@ -556,21 +575,37 @@
     }
   }
 
-  /** Findet den ersten ausreichend hohen Vorfahren eines Post-Links mit mindestens zwei Aktionsschaltflächen. @param {HTMLAnchorElement} link Post-Link aus Bluesky oder einer kompatiblen Oberfläche. @returns {Element|null} Einzelne Post-Karte oder das direkte Eltern-Element. */
+  /** Zählt unterschiedliche Posts, auf die innerhalb eines Elements verlinkt wird. @param {Element} container Zu prüfender Vorfahr. @returns {number} Anzahl unterschiedlicher Post-Adressen. */
+  function countDistinctPostLinks(container) {
+    const posts = new Set();
+    const links = container.querySelectorAll('a[href*="/profile/"][href*="/post/"]');
+    for (const link of links) {
+      const parsed = parsePostUrl(link.href);
+      if (!parsed) continue;
+      posts.add(`${parsed.actor}/${parsed.rkey}`);
+    }
+    return posts.size;
+  }
+
+  /** Findet den nächsten ausreichend großen Vorfahren mit Aktionsleiste und genau einem verlinkten Post. @param {HTMLAnchorElement} link Post-Link aus Bluesky oder einer kompatiblen Oberfläche. @returns {Element|null} Einzelne Post-Karte oder null, wenn sie nicht sicher erkannt wird. */
   function findInteractivePostContainer(link) {
     let ancestor = link.parentElement;
     while (ancestor && ancestor !== document.body) {
       const bounds = ancestor.getBoundingClientRect();
       const actionCount = ancestor.querySelectorAll('button, [role="button"]').length;
-      if (bounds.height >= 72 && actionCount >= 2) return ancestor;
+      const distinctPostCount = countDistinctPostLinks(ancestor);
+      if (bounds.height >= 72 && actionCount >= 2 && distinctPostCount === 1) return ancestor;
       ancestor = ancestor.parentElement;
     }
 
-    return link.parentElement;
+    return null;
   }
 
   /** Findet den vollständigen, sichtbaren Karten-Container eines Post-Links. @param {HTMLAnchorElement} link Post-Link aus Bluesky oder einer kompatiblen Oberfläche. @returns {Element|null} Umfassender Post-Container oder eine einzelne interaktive Post-Karte. */
   function findPostContainer(link) {
+    const notification = link.closest('[data-testid="notification"], [data-testid="notificationItem"], [data-testid="feedItem"]');
+    if (notification) return notification;
+
     const feedItem = link.closest('[data-testid="feedItem"]');
     if (feedItem) return feedItem;
 
@@ -583,6 +618,7 @@
     return findInteractivePostContainer(link);
   }
 
+  /** Formatiert einen Zeitstempel für die sichtbare Bearbeitungsanzeige. @param {string} value ISO-Zeitstempel oder leerer Wert. @returns {string} Lesbares Datum oder der unveränderte Wert. */
   function formatDate(value) {
     if (!value) return "unbekannt";
     const date = new Date(value);
@@ -597,10 +633,12 @@
   function addBadge(container, info) {
     if (!container || container.querySelector(":scope > .bsky-edit-detector-badge")) return;
 
-    const badge = document.createElement("button");
-    badge.type = "button";
-    badge.className = "bsky-edit-detector-badge";
-    badge.textContent = `✏️ bearbeitet${info.updatedAt ? ` · ${formatDate(info.updatedAt)}` : ""}`;
+    const badge = getEditBadgeTemplate().content.firstElementChild.cloneNode(true);
+    let badgeText = "✏️ bearbeitet";
+    if (info.updatedAt) {
+      badgeText += ` · ${formatDate(info.updatedAt)}`;
+    }
+    badge.textContent = badgeText;
     badge.title = "Bearbeitungsdetails anzeigen";
     badge.addEventListener("click", (event) => {
       event.preventDefault();
@@ -610,6 +648,21 @@
 
     const target = findInsertionPoint(container) || container;
     target.appendChild(badge);
+  }
+
+  /** Erstellt oder findet das DOM-Template für einen anklickbaren Bearbeitungshinweis. Keine Parameter. @returns {HTMLTemplateElement} Wiederverwendbares Badge-Template. */
+  function getEditBadgeTemplate() {
+    const existing = document.getElementById("bsky-edit-detector-edit-badge-template");
+    if (existing instanceof HTMLTemplateElement) return existing;
+
+    const template = document.createElement("template");
+    template.id = "bsky-edit-detector-edit-badge-template";
+    const badge = document.createElement("button");
+    badge.type = "button";
+    badge.className = "bsky-edit-detector-badge";
+    template.content.appendChild(badge);
+    document.documentElement.appendChild(template);
+    return template;
   }
 
   /** Erstellt oder findet das DOM-Template für WSocial- und Antwort-Hinweise. Keine Parameter. @returns {HTMLTemplateElement} Wiederverwendbares Badge-Template. */
@@ -660,11 +713,13 @@
     }
   }
 
+  /** Markiert einen Post einmalig, falls seine Daten nicht geladen werden konnten. @param {Element|null} container Zugehöriger Post-Container. @returns {void} */
   function addErrorMark(container) {
     if (!container || container.dataset.bskyEditDetectorError === "1") return;
     container.dataset.bskyEditDetectorError = "1";
   }
 
+  /** Findet einen stabilen Einfügepunkt nahe Zeitstempel und Kopfbereich eines Posts. @param {Element} container Post-Container. @returns {Element} Ziel für Hinweise und Badges. */
   function findInsertionPoint(container) {
     const candidates = container.querySelectorAll("span, div");
     for (const el of candidates) {
@@ -676,10 +731,12 @@
     return container;
   }
 
+  /** Zerlegt einen Text in Leerraum- und Inhaltssegmente für den Vergleich. @param {string} text Ausgangstext. @returns {Array<string>} Geordnete Textsegmente. */
   function tokenize(text) {
     return String(text || "").match(/\s+|[^\s]+/g) || [];
   }
 
+  /** Berechnet einen wortweisen Longest-Common-Subsequence-Vergleich. @param {string} oldText Ursprünglicher Post-Text. @param {string} newText Aktueller Post-Text. @returns {{oldParts: Array<object>, newParts: Array<object>}} Markierte Segmente beider Texte. */
   function diffTokens(oldText, newText) {
     const oldTokens = tokenize(oldText);
     const newTokens = tokenize(newText);
@@ -689,9 +746,11 @@
 
     for (let i = n - 1; i >= 0; i--) {
       for (let j = m - 1; j >= 0; j--) {
-        dp[i][j] = oldTokens[i] === newTokens[j]
-          ? dp[i + 1][j + 1] + 1
-          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        if (oldTokens[i] === newTokens[j]) {
+          dp[i][j] = dp[i + 1][j + 1] + 1;
+        } else {
+          dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
       }
     }
 
@@ -721,6 +780,7 @@
     return { oldParts: mergeParts(oldParts), newParts: mergeParts(newParts) };
   }
 
+  /** Fasst unmittelbar aufeinanderfolgende Vergleichssegmente gleicher Art zusammen. @param {Array<object>} parts Unverdichtete Segmente. @returns {Array<object>} Zusammengefasste Segmente. */
   function mergeParts(parts) {
     const merged = [];
     for (const part of parts) {
@@ -731,11 +791,12 @@
     return merged;
   }
 
+  /** Rendert markierte Vergleichssegmente sicher per Textknoten. @param {Element} container Zielbereich im Dialog. @param {Array<object>} parts Vergleichssegmente. @returns {void} */
   function renderDiff(container, parts) {
     container.textContent = "";
     const fragment = document.createDocumentFragment();
     for (const part of parts) {
-      const span = document.createElement("span");
+      const span = getDiffPartTemplate().content.firstElementChild.cloneNode(true);
       span.textContent = part.text;
       if (part.type === "added") span.className = "bsky-edit-detector-added";
       if (part.type === "removed") span.className = "bsky-edit-detector-removed";
@@ -744,88 +805,161 @@
     container.appendChild(fragment);
   }
 
-  function showEditDialog(info) {
-    closeEditDialog();
+  /** Erstellt oder findet das DOM-Template für ein Segment im Bearbeitungsvergleich. Keine Parameter. @returns {HTMLTemplateElement} Wiederverwendbares Segment-Template. */
+  function getDiffPartTemplate() {
+    const existing = document.getElementById("bsky-edit-detector-diff-part-template");
+    if (existing instanceof HTMLTemplateElement) return existing;
 
-    const overlay = document.createElement("div");
-    overlay.className = "bsky-edit-detector-overlay";
-    overlay.addEventListener("click", (event) => {
-      if (event.target === overlay) closeEditDialog();
-    });
+    const template = document.createElement("template");
+    template.id = "bsky-edit-detector-diff-part-template";
+    template.content.appendChild(document.createElement("span"));
+    document.documentElement.appendChild(template);
+    return template;
+  }
 
-    const dialog = document.createElement("section");
-    dialog.className = "bsky-edit-detector-dialog";
+  /** Erstellt ein Element für die einmalige Struktur des Bearbeitungsdialog-Templates. @param {string} tagName HTML-Elementname. @param {string} className CSS-Klasse oder leerer String. @param {string} text Sichtbarer Text oder leerer String. @returns {HTMLElement} Neues strukturelles Dialog-Element. */
+  function createEditDialogElement(tagName, className, text) {
+    const element = document.createElement(tagName);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    return element;
+  }
+
+  /** Fügt eine beschriftete Metazeile in das Dialog-Template ein. @param {Element} parent Metadaten-Container. @param {string} label Sichtbare Beschriftung. @param {string} key Datenkennung für den Wert. @returns {void} */
+  function appendEditDialogMetaField(parent, label, key) {
+    const row = createEditDialogElement("div", "", "");
+    row.appendChild(createEditDialogElement("span", "", label));
+    const value = createEditDialogElement("strong", "", "");
+    value.dataset.info = key;
+    row.appendChild(value);
+    parent.appendChild(row);
+  }
+
+  /** Fügt eine Seite des Textvergleichs in das Dialog-Template ein. @param {Element} parent Vergleichscontainer. @param {string} title Sichtbare Überschrift. @param {string} side Kennung für ursprünglichen oder aktuellen Text. @returns {void} */
+  function appendEditDialogDiffPanel(parent, title, side) {
+    const panel = createEditDialogElement("div", "bsky-edit-detector-panel", "");
+    panel.appendChild(createEditDialogElement("h3", "", title));
+    const text = createEditDialogElement("div", "bsky-edit-detector-text", "");
+    text.dataset.side = side;
+    panel.appendChild(text);
+    parent.appendChild(panel);
+  }
+
+  /** Fügt einen Eintrag für hinzugefügte oder entfernte Textsegmente ein. @param {Element} parent Legenden-Container. @param {string} className CSS-Klasse für die Farbbox. @param {string} label Sichtbarer Legendeneintrag. @returns {void} */
+  function appendEditDialogLegend(parent, className, label) {
+    const entry = createEditDialogElement("span", "", "");
+    entry.appendChild(createEditDialogElement("i", className, ""));
+    entry.append(` ${label}`);
+    parent.appendChild(entry);
+  }
+
+  /** Erstellt oder findet das vollständig strukturierte Template für den Bearbeitungsdialog. Keine Parameter. @returns {HTMLTemplateElement} Wiederverwendbares Dialog-Template. */
+  function getEditDialogTemplate() {
+    const existing = document.getElementById("bsky-edit-detector-dialog-template");
+    if (existing instanceof HTMLTemplateElement) return existing;
+
+    const template = document.createElement("template");
+    template.id = "bsky-edit-detector-dialog-template";
+    const overlay = createEditDialogElement("div", "bsky-edit-detector-overlay", "");
+    const dialog = createEditDialogElement("section", "bsky-edit-detector-dialog", "");
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-modal", "true");
     dialog.setAttribute("aria-label", "Bearbeitungs-Details");
 
+    const closeButton = createEditDialogElement("button", "bsky-edit-detector-close", "×");
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", "Schließen");
+    dialog.appendChild(closeButton);
+    dialog.appendChild(createEditDialogElement("h2", "", "Bearbeitungs-Details"));
+    dialog.appendChild(createEditDialogElement("p", "bsky-edit-detector-muted", "Dieser Post enthält eine Bearbeitung, die von Mu dokumentiert wurde."));
+
+    const meta = createEditDialogElement("div", "bsky-edit-detector-meta", "");
+    appendEditDialogMetaField(meta, "Erstellt:", "created-at");
+    appendEditDialogMetaField(meta, "Geändert:", "updated-at");
+    dialog.appendChild(meta);
+
+    const urlSection = createEditDialogElement("div", "bsky-edit-detector-url", "");
+    urlSection.appendChild(createEditDialogElement("strong", "", "Post-URL"));
+    const postUrl = createEditDialogElement("a", "", "");
+    postUrl.dataset.info = "post-url";
+    postUrl.target = "_blank";
+    postUrl.rel = "noreferrer";
+    urlSection.appendChild(postUrl);
+    dialog.appendChild(urlSection);
+
+    const diffGrid = createEditDialogElement("div", "bsky-edit-detector-diff-grid", "");
+    appendEditDialogDiffPanel(diffGrid, "Ursprünglicher Text", "old");
+    appendEditDialogDiffPanel(diffGrid, "Aktueller Text", "new");
+    dialog.appendChild(diffGrid);
+
+    const legend = createEditDialogElement("div", "bsky-edit-detector-legend", "");
+    appendEditDialogLegend(legend, "bsky-edit-detector-added", "Hinzugefügt");
+    appendEditDialogLegend(legend, "bsky-edit-detector-removed", "Entfernt");
+    dialog.appendChild(legend);
+
+    const note = createEditDialogElement("p", "bsky-edit-detector-note", "Hinweis: Änderungen werden von Mu (mu.social) im ATProto-Record als ");
+    note.appendChild(createEditDialogElement("code", "", "originalText"));
+    note.append(" und ");
+    note.appendChild(createEditDialogElement("code", "", "updatedAt"));
+    note.append(" gespeichert.");
+    dialog.appendChild(note);
+
+    const actions = createEditDialogElement("div", "bsky-edit-detector-actions", "");
+    const actionButton = createEditDialogElement("button", "", "Schließen");
+    actionButton.type = "button";
+    actions.appendChild(actionButton);
+    dialog.appendChild(actions);
+    overlay.appendChild(dialog);
+    template.content.appendChild(overlay);
+    document.documentElement.appendChild(template);
+    return template;
+  }
+
+  /** Öffnet den Dialog mit dem Vergleich zwischen ursprünglichem und aktuellem Post-Text. @param {object} info Bearbeitungsdaten des Posts. @returns {void} */
+  function showEditDialog(info) {
+    closeEditDialog();
+
+    const overlay = getEditDialogTemplate().content.firstElementChild.cloneNode(true);
+    const dialog = overlay.querySelector(".bsky-edit-detector-dialog");
+
     const diff = diffTokens(info.originalText, info.text);
 
-    dialog.innerHTML = `
-      <button type="button" class="bsky-edit-detector-close" aria-label="Schließen">×</button>
-      <h2>Bearbeitungs-Details</h2>
-      <p class="bsky-edit-detector-muted">Dieser Post enthält eine Bearbeitung, die von Mu dokumentiert wurde.</p>
-      <div class="bsky-edit-detector-meta">
-        <div><span>Erstellt:</span> <strong>${escapeHtml(formatDate(info.createdAt))}</strong></div>
-        <div><span>Geändert:</span> <strong>${escapeHtml(formatDate(info.updatedAt))}</strong></div>
-      </div>
-      <div class="bsky-edit-detector-url">
-        <strong>Post-URL</strong>
-        <a href="${escapeAttribute(info.sourceUrl)}" target="_blank" rel="noreferrer">${escapeHtml(info.sourceUrl)}</a>
-      </div>
-      <div class="bsky-edit-detector-diff-grid">
-        <div class="bsky-edit-detector-panel">
-          <h3>Ursprünglicher Text</h3>
-          <div class="bsky-edit-detector-text" data-side="old"></div>
-        </div>
-        <div class="bsky-edit-detector-panel">
-          <h3>Aktueller Text</h3>
-          <div class="bsky-edit-detector-text" data-side="new"></div>
-        </div>
-      </div>
-      <div class="bsky-edit-detector-legend">
-        <span><i class="bsky-edit-detector-added"></i> Hinzugefügt</span>
-        <span><i class="bsky-edit-detector-removed"></i> Entfernt</span>
-      </div>
-      <p class="bsky-edit-detector-note">Hinweis: Änderungen werden von Mu (mu.social) im ATProto-Record als <code>originalText</code> und <code>updatedAt</code> gespeichert.</p>
-      <div class="bsky-edit-detector-actions"><button type="button">Schließen</button></div>
-    `;
+    dialog.querySelector('[data-info="created-at"]').textContent = formatDate(info.createdAt);
+    dialog.querySelector('[data-info="updated-at"]').textContent = formatDate(info.updatedAt);
+    const postUrl = dialog.querySelector('[data-info="post-url"]');
+    postUrl.href = info.sourceUrl;
+    postUrl.textContent = info.sourceUrl;
 
-    overlay.appendChild(dialog);
     document.documentElement.appendChild(overlay);
 
     renderDiff(dialog.querySelector('[data-side="old"]'), diff.oldParts);
     renderDiff(dialog.querySelector('[data-side="new"]'), diff.newParts);
 
+    overlay.addEventListener("click", closeEditDialogOnOverlayClick);
     dialog.querySelector(".bsky-edit-detector-close").addEventListener("click", closeEditDialog);
     dialog.querySelector(".bsky-edit-detector-actions button").addEventListener("click", closeEditDialog);
+    document.addEventListener("keydown", closeEditDialogOnEscape);
 
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") closeEditDialog();
-    };
-    document.addEventListener("keydown", onKeyDown);
-
-    activeDialog = { overlay, onKeyDown };
+    activeDialog = { overlay };
   }
 
+  /** Schließt den Dialog, wenn neben dem Dialogfenster in die Überlagerung geklickt wird. @param {MouseEvent} event Klickereignis der Überlagerung. @returns {void} */
+  function closeEditDialogOnOverlayClick(event) {
+    if (!activeDialog) return;
+    if (event.target === activeDialog.overlay) closeEditDialog();
+  }
+
+  /** Schließt den geöffneten Dialog bei der Escape-Taste. @param {KeyboardEvent} event Tastaturereignis. @returns {void} */
+  function closeEditDialogOnEscape(event) {
+    if (event.key === "Escape") closeEditDialog();
+  }
+
+  /** Schließt den aktiven Bearbeitungsdialog und entfernt seine Ereignisbeobachtung. Keine Parameter. @returns {void} */
   function closeEditDialog() {
     if (!activeDialog) return;
-    document.removeEventListener("keydown", activeDialog.onKeyDown);
+    document.removeEventListener("keydown", closeEditDialogOnEscape);
     activeDialog.overlay.remove();
     activeDialog = null;
-  }
-
-  function escapeHtml(value) {
-    return String(value || "").replace(/[&<>"]/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-    }[char]));
-  }
-
-  function escapeAttribute(value) {
-    return escapeHtml(value).replace(/'/g, "&#39;");
   }
 
   /** Lädt die Post-Informationen und fügt Bearbeitungs- sowie Kontohinweise ein. @param {object} parsed Aufgelöste Post-URL. @param {Element|null} container Zugehöriger Post-Container. @returns {Promise<void>} Abschluss der Verarbeitung. */
@@ -863,7 +997,7 @@
       }
     }
 
-    return document.querySelector('[data-testid="feedItem"], article, [role="article"]');
+    return null;
   }
 
   /** Verarbeitet den in der Adressleiste geöffneten Post, auch ohne Feed-Link. Keine Parameter. @returns {void} */

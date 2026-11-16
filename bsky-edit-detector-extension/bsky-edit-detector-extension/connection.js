@@ -4,32 +4,7 @@ const BskyEditDetectorConnection = (() => {
 
   const template = document.createElement("template");
   template.id = "bsky-edit-detector-connection-template";
-  template.innerHTML = `
-    <details class="bsky-edit-detector-connection">
-      <summary>Threadline · Verbindung</summary>
-      <div class="bsky-edit-detector-connection-body">
-        <dl>
-          <dt>Browser-Netzwerk</dt><dd data-info="network"></dd>
-          <dt>Bluesky-Konto</dt><dd data-info="account"></dd>
-          <dt>DID</dt><dd data-info="did"></dd>
-          <dt>PDS (gespeichert)</dt><dd data-info="pds"></dd>
-          <dt>PDS direkt geprüft</dt><dd data-info="health">Wird beim Aufklappen geprüft</dd>
-          <dt>Antwortzeit / Version</dt><dd data-info="health-details">–</dd>
-          <dt>PDS-Prüfung</dt><dd data-info="health-time">–</dd>
-          <dt>Anmeldedienst</dt><dd data-info="service"></dd>
-          <dt>PDS laut Statusseite</dt><dd data-info="server-status">Wird beim Aufklappen geladen</dd>
-          <dt>Bluesky gesamt</dt><dd data-info="overall-status">Noch nicht abgerufen</dd>
-          <dt>Status abgerufen</dt><dd data-info="status-time">–</dd>
-          <dt>Detector-API</dt><dd>https://public.api.bsky.app/xrpc</dd>
-          <dt>Letzte API-Abfrage</dt><dd data-info="request">Noch keine Abfrage</dd>
-          <dt>Zeitpunkt</dt><dd data-info="time">–</dd>
-        </dl>
-        <button type="button" data-action="allow-pds" hidden>PDS-Prüfung freigeben</button>
-        <p>Die direkte Prüfung bestätigt die Antwort des Health-Endpunkts, nicht sämtliche Serverfunktionen.</p>
-        <p><a href="https://status.bsky.app/" target="_blank" rel="noopener noreferrer">Bluesky-Statusseite öffnen</a></p>
-        <p>Der Detector fragt öffentlich ohne eigene Anmeldung ab. Kontodaten stammen aus der lokal gespeicherten Bluesky-Sitzung; sie bestätigen keine gültige Anmeldung oder PDS-Erreichbarkeit.</p>
-      </div>
-    </details>`;
+  buildConnectionTemplate(template);
   const panel = template.content.firstElementChild.cloneNode(true);
   document.documentElement.appendChild(panel);
   let statusSnapshot = null;
@@ -41,6 +16,72 @@ const BskyEditDetectorConnection = (() => {
   let lastHealthAttempt = 0;
   const allowPds = panel.querySelector('[data-action="allow-pds"]');
 
+  /** Fügt eine beschriftete Zeile in die Verbindungsanzeige ein. @param {HTMLDListElement} list Beschreibungslisten-Element. @param {string} label Sichtbare Beschriftung. @param {string} key Datenkennung oder leerer String. @param {string} value Anfangswert. @returns {void} */
+  function appendConnectionField(list, label, key, value) {
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const definition = document.createElement("dd");
+    if (key) definition.dataset.info = key;
+    definition.textContent = value;
+    list.appendChild(term);
+    list.appendChild(definition);
+  }
+
+  /** Baut die wiederverwendbare Struktur der Verbindungsanzeige ohne HTML-Zeichenketten auf. @param {HTMLTemplateElement} template Leeres Ziel-Template. @returns {void} */
+  function buildConnectionTemplate(template) {
+    const details = document.createElement("details");
+    details.className = "bsky-edit-detector-connection";
+    const summary = document.createElement("summary");
+    summary.textContent = "Threadline · Verbindung";
+    details.appendChild(summary);
+    const body = document.createElement("div");
+    body.className = "bsky-edit-detector-connection-body";
+    const list = document.createElement("dl");
+    const fields = [
+      ["Browser-Netzwerk", "network", ""],
+      ["Bluesky-Konto", "account", ""],
+      ["DID", "did", ""],
+      ["PDS (gespeichert)", "pds", ""],
+      ["PDS direkt geprüft", "health", "Wird beim Aufklappen geprüft"],
+      ["Antwortzeit / Version", "health-details", "–"],
+      ["PDS-Prüfung", "health-time", "–"],
+      ["Anmeldedienst", "service", ""],
+      ["PDS laut Statusseite", "server-status", "Wird beim Aufklappen geladen"],
+      ["Bluesky gesamt", "overall-status", "Noch nicht abgerufen"],
+      ["Status abgerufen", "status-time", "–"],
+      ["Detector-API", "", "https://public.api.bsky.app/xrpc"],
+      ["Letzte API-Abfrage", "request", "Noch keine Abfrage"],
+      ["Zeitpunkt", "time", "–"],
+    ];
+    for (const field of fields) appendConnectionField(list, field[0], field[1], field[2]);
+    body.appendChild(list);
+
+    const allowButton = document.createElement("button");
+    allowButton.type = "button";
+    allowButton.dataset.action = "allow-pds";
+    allowButton.hidden = true;
+    allowButton.textContent = "PDS-Prüfung freigeben";
+    body.appendChild(allowButton);
+
+    const healthNote = document.createElement("p");
+    healthNote.textContent = "Die direkte Prüfung bestätigt die Antwort des Health-Endpunkts, nicht sämtliche Serverfunktionen.";
+    body.appendChild(healthNote);
+
+    const statusNote = document.createElement("p");
+    const statusLink = document.createElement("a");
+    statusLink.href = "https://status.bsky.app/";
+    statusLink.target = "_blank";
+    statusLink.rel = "noopener noreferrer";
+    statusLink.textContent = "Bluesky-Statusseite öffnen";
+    statusNote.appendChild(statusLink);
+    body.appendChild(statusNote);
+
+    const privacyNote = document.createElement("p");
+    privacyNote.textContent = "Der Detector fragt öffentlich ohne eigene Anmeldung ab. Kontodaten stammen aus der lokal gespeicherten Bluesky-Sitzung; sie bestätigen keine gültige Anmeldung oder PDS-Erreichbarkeit.";
+    body.appendChild(privacyNote);
+    details.appendChild(body);
+    template.content.appendChild(details);
+  }
   /** Setzt ein Feld nur bei Änderung. @param {string} key Feldname. @param {string} value Text. @returns {void} */
   function setField(key, value) {
     const field = panel.querySelector(`[data-info="${key}"]`);
