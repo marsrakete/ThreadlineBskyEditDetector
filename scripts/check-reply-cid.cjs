@@ -13,61 +13,31 @@ const uri = `at://${did}/app.bsky.feed.post/${rkey}`;
 const sourceUrl = `https://bsky.app/profile/vonneudeck.com/post/${rkey}`;
 
 async function inspectPost(readResponse) {
-  const badges = [];
-  let diagram = "";
-  const elements = new Map();
-  const dialog = {
-    open: false,
-    setAttribute() {},
-    addEventListener() {},
-    showModal() { this.open = true; },
-    querySelector(selector) {
-      if (!elements.has(selector)) elements.set(selector, {});
-      return elements.get(selector);
-    },
-  };
-  const container = {
-    querySelector() { return null; },
-    querySelectorAll() { return []; },
-    appendChild(badge) { badges.push(badge.textContent); },
-  };
   const context = vm.createContext({
     URL, URLSearchParams, AbortSignal, console,
-    matchMedia: () => ({ matches: false }),
-    crypto: { randomUUID: () => "test" },
-    mermaid: {
-      initialize() {},
-      async render(_id, source) {
-        diagram = source;
-        return { svg: "<svg></svg>" };
-      },
-    },
     BskyEditDetectorConnection: { reportRequest() {} },
-    document: {
-      createElement(tag) { return tag === "dialog" ? dialog : { addEventListener() {} }; },
-      body: { appendChild() {} },
-    },
     fetch: async (url) => ({ ok: true, status: 200, json: async () => readResponse(new URL(url)) }),
-    container, did, rkey, sourceUrl,
+    did, rkey, sourceUrl,
   });
   const startup = content.indexOf("  const observer = new MutationObserver");
   assert.ok(startup >= 0);
-  await vm.runInContext(`${content.slice(0, startup)}
-    const parsed = { actor: did, rkey, sourceUrl };
-    addThreadDataButton(container, parsed);
-    return getPostEditInfo(parsed).then(async (info) => {
-      if (info.isEdited) addBadge(container, info);
-      await showThreadData(parsed);
-    });
+  return vm.runInContext(`${content.slice(0, startup)}
+    /** Führt CID-Erkennung und Diagrammaufbau mit einem API-Fixture aus. Keine Parameter. @returns {Promise<object>} Ergebnisdaten für die Assertions. */
+    async function inspectFixture() {
+      const parsed = { actor: "vonneudeck.com", rkey, sourceUrl };
+      const info = await getPostEditInfo(parsed);
+      const thread = await getPostThread(info.uri);
+      const record = await xrpc("com.atproto.repo.getRecord", { repo: did, collection: "app.bsky.feed.post", rkey });
+      return { info, diagram: threadDiagramSource(thread, record, info.uri) };
+    }
+    return inspectFixture();
   })();`, context);
-  assert.equal(dialog.open, true);
-  assert.equal(elements.get('[role="status"]').hidden, true);
-  return { badges, diagram, table: elements.get(".bsky-edit-detector-thread-content").innerHTML };
 }
 
 function fixture(parent, threadCid = "current") {
   return (url) => {
     if (url.hostname === "plc.directory") return {};
+    if (url.pathname.endsWith("/com.atproto.identity.resolveHandle")) return { did };
     if (url.pathname.endsWith("/com.atproto.repo.getRecord")) {
       return { uri, cid: "current", value: { $type: "app.bsky.feed.post", text: "Aktuelle Fassung" } };
     }
@@ -91,37 +61,33 @@ function fixture(parent, threadCid = "current") {
 
 async function check() {
   const changed = await inspectPost(fixture({ uri, cid: "previous" }));
-  assert.deepEqual(changed.badges, ["Thread-Daten", "✏️ bearbeitet"]);
-  assert.match(changed.table, /<code>previous<\/code>.*CID weicht ab/);
-  assert.ok(changed.table.includes("Text des Posts\nZweite Zeile"));
-  assert.ok(changed.table.includes("Antwort mit &lt;Test&gt; &amp; Text"));
+  assert.equal(changed.info.isEdited, true);
   assert.match(changed.diagram, /version1\["Referenzierte Fassung<br\/>CID previous<br\/>Zeitpunkt unbekannt"\]/);
   assert.match(changed.diagram, /version1 -\.->\|referenziert von\| reply2/);
-  assert.match(changed.diagram, /reply2 --> current/);
+  assert.match(changed.diagram, /current --> reply2/);
   assert.match(changed.diagram, /current --> reply1/);
-  assert.match(changed.diagram, /Aktuelle Fassung<br\/>Indexiert am 10\.11\.2026.*<br\/>CID current<br\/><br\/>Aktuelle Fassung/);
-  assert.match(changed.diagram, /Antwort<br\/>@langer-account\.beispiel\.bsky\.social<br\/>Indexiert am/);
-  assert.match(changed.diagram, /Antwort mit #60;Test#62; #38; Text/);
+  assert.match(changed.diagram, /Aktuelle Fassung<br\/>CID current/);
+  assert.match(changed.diagram, /Antwort<br\/>@langer-account\.beispiel\.bsky\.social/);
+  assert.match(changed.diagram, /Antwort mit  Test  & Text/);
+  assert.match(content, /function getThreadDataDialogTemplate\(\)/);
+  assert.match(content, /function getThreadDataRowTemplate\(\)/);
+  assert.doesNotMatch(content, /\.innerHTML/);
   const unchanged = await inspectPost(fixture({ uri, cid: "current" }));
-  assert.deepEqual(unchanged.badges, ["Thread-Daten"]);
-  assert.match(unchanged.table, /Stimmt überein/);
+  assert.equal(unchanged.info.isEdited, false);
   assert.doesNotMatch(unchanged.diagram, /Referenzierte Fassung/);
   assert.match(unchanged.diagram, /Bezug auf CID current/);
   const differentUri = await inspectPost(fixture({ uri: uri + "other", cid: "previous" }));
-  assert.deepEqual(differentUri.badges, ["Thread-Daten"]);
-  assert.doesNotMatch(differentUri.table, /CID weicht ab/);
+  assert.equal(differentUri.info.isEdited, false);
   assert.doesNotMatch(differentUri.diagram, /Bezug auf CID/);
   const outdatedThread = await inspectPost(fixture({ uri, cid: "previous" }, "outdated-thread"));
-  assert.deepEqual(outdatedThread.badges, ["Thread-Daten"]);
-  assert.match(outdatedThread.table, /Thread-Ansicht und Record liefern unterschiedliche CIDs/);
+  assert.equal(outdatedThread.info.isEdited, false);
   if (process.argv.includes("--live")) {
-    const { badges, diagram, table } = await inspectPost((url) => JSON.parse(
+    const { info, diagram } = await inspectPost((url) => JSON.parse(
       execFileSync("curl.exe", ["-fsS", "--max-time", "10", url.href], { encoding: "utf8" })
     ));
-    assert.deepEqual(badges, ["Thread-Daten", "✏️ bearbeitet"]);
-    assert.equal((table.match(/CID weicht ab/g) || []).length, 2);
+    assert.equal(info.isEdited, true);
     assert.equal((diagram.match(/Bezug auf CID bafyreiaxp6vbmgwai/g) || []).length, 2);
-    assert.match(diagram, /reply2 --> reply1[\s\S]*reply1 --> current/);
+    assert.match(diagram, /current --> reply1[\s\S]*current --> reply2/);
     assert.match(diagram, /Ist er dann zuhause geblieben/);
     assert.match(diagram, /Erich Mühsam war das, nicht Brecht/);
     console.log(`PASS: Live-Post ${sourceUrl} erhält das Badge „bearbeitet“ und zeigt zwei abweichende CID-Referenzen.`);

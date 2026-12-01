@@ -53,7 +53,7 @@ function Invoke-ExtensionChecks {
       throw "Syntaxprüfung fehlgeschlagen: $scriptPath"
     }
   }
-  foreach ($checkPath in @("scripts\check-server-status.cjs", "scripts\check-pds-health.cjs", "scripts\check-content-runtime.cjs", "scripts\check-agent-rules.cjs")) {
+  foreach ($checkPath in @("scripts\check-server-status.cjs", "scripts\check-pds-health.cjs", "scripts\check-content-runtime.cjs", "scripts\check-reply-cid.cjs", "scripts\check-agent-rules.cjs")) {
     & node (Join-Path $ProjectPath $checkPath)
     if ($LASTEXITCODE -ne 0) {
       throw "Prüfung fehlgeschlagen: $checkPath"
@@ -79,9 +79,9 @@ function ConvertTo-ArchiveVersion {
 }
 
 <#
-Erstellt ein ZIP der Erweiterung im Download-Ordner.
-Erwartet Quellordner, Zielordner und Versionsnummer. Nach einem erfolgreichen Build entfernt sie ältere ZIP-Versionen.
-Gibt den absoluten Pfad der fertigen ZIP-Datei zurück.
+Erstellt das Versions-ZIP im Download-Ordner und aktualisiert das feste GitHub-Download-ZIP.
+Erwartet Quellordner, Download-Ordner, stabilen Archivpfad und Versionsnummer. Nach einem erfolgreichen Build entfernt sie ältere ZIP-Versionen.
+Gibt den absoluten Pfad des Versions-ZIPs zurück.
 #>
 function New-ExtensionArchive {
   param(
@@ -89,6 +89,8 @@ function New-ExtensionArchive {
     [string]$ExtensionPath,
     [Parameter(Mandatory = $true)]
     [string]$DownloadPath,
+    [Parameter(Mandatory = $true)]
+    [string]$StableArchivePath,
     [Parameter(Mandatory = $true)]
     [string]$Version
   )
@@ -99,11 +101,12 @@ function New-ExtensionArchive {
   $temporaryArchivePath = Join-Path ([System.IO.Path]::GetTempPath()) "threadline-bsky-edit-detector-$([guid]::NewGuid()).zip"
 
   try {
-    Compress-Archive -LiteralPath $ExtensionPath -DestinationPath $temporaryArchivePath -CompressionLevel Optimal
+    Compress-Archive -Path (Join-Path $ExtensionPath "*") -DestinationPath $temporaryArchivePath -CompressionLevel Optimal
     if (Test-Path -LiteralPath $archivePath) {
       Remove-Item -LiteralPath $archivePath -Force
     }
     Move-Item -LiteralPath $temporaryArchivePath -Destination $archivePath
+    Copy-Item -LiteralPath $archivePath -Destination $StableArchivePath -Force
   } finally {
     if (Test-Path -LiteralPath $temporaryArchivePath) {
       Remove-Item -LiteralPath $temporaryArchivePath -Force
@@ -126,6 +129,7 @@ $projectPath = Split-Path -Parent $PSScriptRoot
 $extensionPath = Join-Path $projectPath "bsky-edit-detector-extension\bsky-edit-detector-extension"
 $manifestPath = Join-Path $extensionPath "manifest.json"
 $downloadPath = Join-Path $projectPath "downloads"
+$stableArchivePath = Join-Path $projectPath "bsky-edit-detector-extension.zip"
 
 if (!(Test-Path -LiteralPath $manifestPath)) {
   throw "Erweiterungsmanifest nicht gefunden: $manifestPath"
@@ -133,5 +137,6 @@ if (!(Test-Path -LiteralPath $manifestPath)) {
 
 Invoke-ExtensionChecks -ProjectPath $projectPath
 $version = Get-ExtensionVersion -ManifestPath $manifestPath
-$archivePath = New-ExtensionArchive -ExtensionPath $extensionPath -DownloadPath $downloadPath -Version $version
+$archivePath = New-ExtensionArchive -ExtensionPath $extensionPath -DownloadPath $downloadPath -StableArchivePath $stableArchivePath -Version $version
 Write-Output "ZIP erstellt: $archivePath"
+Write-Output "GitHub-Download aktualisiert: $stableArchivePath"

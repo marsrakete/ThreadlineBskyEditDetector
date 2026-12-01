@@ -977,6 +977,7 @@
     const currentText = String(record.value && record.value.text || "").replace(/[\"<>]/g, " ").slice(0, 180);
     lines.push(`current["Aktuelle Fassung<br/>CID ${shortCid(cid)}<br/>${currentText}"]`);
     let replyIndex = 0;
+    const referencedVersions = new Map();
     if (Array.isArray(thread.replies)) {
       for (const reply of thread.replies) {
         const view = reply && reply.post;
@@ -988,8 +989,12 @@
         const replyId = `reply${replyIndex}`;
         lines.push(`${replyId}["Antwort<br/>@${handle}<br/>Bezug auf CID ${shortCid(parent.cid)}<br/>${text}"]`);
         if (parent.cid !== cid) {
-          const versionId = `version${replyIndex}`;
-          lines.push(`${versionId}["Referenzierte Fassung<br/>CID ${shortCid(parent.cid)}<br/>Zeitpunkt unbekannt"]`);
+          let versionId = referencedVersions.get(parent.cid);
+          if (!versionId) {
+            versionId = `version${referencedVersions.size + 1}`;
+            referencedVersions.set(parent.cid, versionId);
+            lines.push(`${versionId}["Referenzierte Fassung<br/>CID ${shortCid(parent.cid)}<br/>Zeitpunkt unbekannt"]`);
+          }
           lines.push(`${versionId} -.->|referenziert von| ${replyId}`);
         }
         lines.push(`current --> ${replyId}`);
