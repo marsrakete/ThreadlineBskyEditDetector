@@ -10,6 +10,9 @@
   <template id="threadline-settings-template">
     <main class="threadline-settings">
       <h1>Threadline Einstellungen</h1>
+      <nav class="threadline-settings-nav" aria-label="Erweiterungsnavigation">
+        <a class="threadline-settings-link" href="network.html" target="_blank" rel="noopener noreferrer">Netzwerk anzeigen</a>
+      </nav>
       <section aria-labelledby="mutual-stardust-heading">
         <h2 id="mutual-stardust-heading">Mutual-Sternenstaub</h2>
         <label class="threadline-settings-toggle" for="mutual-stardust-toggle">
@@ -26,6 +29,11 @@
           <small>Verteilt die gewählte Menge zufällig über die gesamte Post-Karte.</small>
         </div>
         <p class="threadline-settings-status" aria-live="polite"></p>
+      </section>
+      <section aria-labelledby="account-directory-heading">
+        <h2 id="account-directory-heading">Persönliche Accounts</h2>
+        <p>Private Notizen und Beziehungen zwischen Accounts verwalten.</p>
+        <a class="threadline-settings-link" href="accounts.html" target="_blank" rel="noopener noreferrer">Account-Verzeichnis öffnen</a>
       </section>
     </main>
   </template>

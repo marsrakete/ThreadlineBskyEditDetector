@@ -27,6 +27,10 @@ Nach einem Update der Erweiterung muss sie auf der Erweiterungsseite neu geladen
 - Für das lokal eingeloggte Bluesky-Konto zeigt die Erweiterung, ob eine Antwort laut öffentlicher Threadgate-Regel möglich ist. Sie berücksichtigt Erwähnungen, Folgebeziehungen, öffentliche Antwortlisten und bekannte Blockierungen.
 - Eine sichtbare, geöffnete Anzeige ruft Status- und PDS-Informationen höchstens einmal pro Minute erneut ab.
 - In den Erweiterungseinstellungen lässt sich „Sternenstaub für Mutuals“ ein- oder ausschalten. Bei gegenseitigem Folgen erscheinen dann dezente, nicht klickbare Sterne am Post.
+- Neben Profil-Avataren gibt es Aktionen zum Anzeigen und Bearbeiten persönlicher Account-Notizen sowie zum Verknüpfen zweier Accounts mit einem frei formulierten Beziehungstext.
+- Das Account-Verzeichnis zeigt gespeicherte Accounts zunächst kompakt mit Avatar und Hinweisen auf Notizen und Beziehungen. Beim Öffnen lassen sich Notizen und ein- oder ausgehende Beziehungen bearbeiten, neue Accounts suchen und verknüpfen sowie Einträge löschen. JSON-Export und -Import führen Einträge anhand der DID beziehungsweise Beziehungs-ID zusammen.
+- Über „Netzwerk anzeigen“ im Erweiterungsmenü öffnet sich ein Soziogramm mit Avataren und beschrifteten Verbindungen. „Account zentrieren“ setzt den gewählten Account in die Mitte und ordnet die anderen Accounts darum an; seine direkten Beziehungen werden hervorgehoben. Accounts lassen sich verschieben, der Arbeitsbereich wächst beim Verschieben mit, und die Fläche kann geschwenkt und gezoomt werden. Anordnung und Ansicht werden lokal gespeichert.
+- Account-Notizen und Beziehungen werden lokal in der Erweiterung gespeichert. Sie werden nicht automatisch synchronisiert; der JSON-Export kann zum Sichern oder Übertragen verwendet werden.
 
 Die Erweiterung unterstützt Postseiten im Format `/profile/<Handle>/post/<Post-ID>` auf folgenden Weboberflächen:
 

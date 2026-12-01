@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const sourceDirectory = path.join(__dirname, "..", "bsky-edit-detector-extension", "bsky-edit-detector-extension");
-const sourceFiles = ["background.js", "connection.js", "content.js", "permission.js", "server-status.js", "settings.js"];
+const sourceFiles = ["background.js", "connection.js", "content.js", "permission.js", "server-status.js", "settings.js", "account-store.js", "account-client.js", "account-ui.js", "accounts.js", "network.js"];
 
 /** Liest eine JavaScript-Quelldatei der Erweiterung. @param {string} fileName Dateiname im Erweiterungsordner. @returns {string} Vollständiger Quelltext. */
 function readSource(fileName) {

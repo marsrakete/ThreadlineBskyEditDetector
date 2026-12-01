@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Threadline · Account-Verzeichnis</title>
+  <link rel="stylesheet" href="accounts.css">
+</head>
+<body>
+  <template id="threadline-accounts-page-template">
+    <main class="threadline-accounts">
+      <header class="threadline-accounts-header">
+        <div>
+          <h1>Account-Verzeichnis</h1>
+          <p>Deine privaten Account-Notizen und Beziehungen.</p>
+        </div>
+        <nav class="threadline-accounts-nav" aria-label="Erweiterungsnavigation">
+          <a href="network.html">Netzwerk anzeigen</a>
+          <a href="settings.html">Zurück zu den Einstellungen</a>
+        </nav>
+      </header>
+      <section class="threadline-accounts-tools" aria-label="Verzeichnis durchsuchen und sichern">
+        <label>Gespeicherte Accounts durchsuchen
+          <input type="search" data-search placeholder="Name, Handle, Notiz, Beziehung oder DID">
+        </label>
+        <button type="button" data-action="export">JSON exportieren</button>
+        <label class="threadline-accounts-import">JSON importieren
+          <input type="file" data-import accept="application/json,.json">
+        </label>
+      </section>
+      <p class="threadline-accounts-status" data-status aria-live="polite"></p>
+      <section class="threadline-directory-section">
+        <h2>Accounts</h2>
+        <p data-empty-accounts>Es sind noch keine Accounts gespeichert. Über die Buttons neben einem Avatar kannst du Notizen oder Beziehungen hinzufügen.</p>
+        <div class="threadline-account-list" data-account-list></div>
+      </section>
+    </main>
+  </template>
+
+  <template id="threadline-account-card-template">
+    <details class="threadline-account-card">
+      <summary class="threadline-account-summary">
+        <img class="threadline-directory-avatar" data-avatar alt="" hidden>
+        <span class="threadline-directory-avatar-fallback" data-avatar-fallback aria-hidden="true"></span>
+        <span class="threadline-account-card-copy">
+          <strong data-title></strong>
+          <span data-handle></span>
+        </span>
+        <span class="threadline-account-indicators">
+          <span class="threadline-account-indicator" data-note-indicator hidden>Notiz</span>
+          <span class="threadline-account-indicator" data-relationship-indicator hidden></span>
+        </span>
+      </summary>
+      <div class="threadline-account-details">
+        <code class="threadline-account-did" data-did></code>
+        <section class="threadline-account-detail-section">
+          <h3>Notiz</h3>
+          <label class="threadline-account-note-field">Persönliche Notiz
+            <textarea data-note rows="4" maxlength="10000"></textarea>
+          </label>
+          <p class="threadline-account-note-feedback" data-note-feedback role="status" aria-live="polite" hidden></p>
+          <button type="button" data-action="save-note">Notiz speichern</button>
+        </section>
+        <section class="threadline-account-detail-section">
+          <h3>Beziehungen</h3>
+          <p class="threadline-account-empty" data-no-relationships hidden>Für diesen Account sind keine Beziehungen gespeichert.</p>
+          <div class="threadline-account-relationships" data-account-relationships></div>
+          <div class="threadline-add-relationship">
+            <h4>Beziehung hinzufügen</h4>
+            <label>Account suchen
+              <input type="search" data-relationship-search autocomplete="off" placeholder="Name oder Handle eingeben">
+            </label>
+            <p class="threadline-account-search-status" data-search-status aria-live="polite"></p>
+            <ul class="threadline-account-search-results" data-search-results></ul>
+            <div class="threadline-account-selected" data-selected-target hidden>
+              <img class="threadline-directory-avatar" data-selected-avatar alt="" hidden>
+              <span class="threadline-directory-avatar-fallback" data-selected-fallback aria-hidden="true"></span>
+              <span class="threadline-selected-copy">
+                <strong data-selected-name></strong>
+                <span data-selected-handle></span>
+              </span>
+              <label>Beziehungstext
+                <input type="text" data-new-relationship-label maxlength="200" placeholder="z. B. befreundet mit">
+              </label>
+              <button type="button" data-action="save-new-relationship" disabled>Beziehung speichern</button>
+            </div>
+          </div>
+          <p class="threadline-account-feedback" data-card-feedback role="status" aria-live="polite"></p>
+        </section>
+        <footer class="threadline-account-actions">
+          <button type="button" class="threadline-danger-action" data-action="remove-account">Account und alle Beziehungen löschen</button>
+        </footer>
+      </div>
+    </details>
+  </template>
+
+  <template id="threadline-account-relationship-template">
+    <article class="threadline-relationship-entry">
+      <div class="threadline-relationship-person">
+        <img class="threadline-directory-avatar" data-related-avatar alt="" hidden>
+        <span class="threadline-directory-avatar-fallback" data-related-fallback aria-hidden="true"></span>
+        <span class="threadline-relationship-copy">
+          <span data-direction></span>
+          <strong data-related-name></strong>
+          <small data-related-handle></small>
+        </span>
+      </div>
+      <label>Beziehungstext
+        <input type="text" data-label maxlength="200">
+      </label>
+      <footer>
+        <button type="button" data-action="save-relationship">Text speichern</button>
+        <button type="button" class="threadline-danger-action" data-action="remove-relationship">Beziehung löschen</button>
+      </footer>
+    </article>
+  </template>
+
+  <template id="threadline-relationship-search-result-template">
+    <li>
+      <button type="button" class="threadline-account-result">
+        <img class="threadline-directory-avatar" data-result-avatar alt="" hidden>
+        <span class="threadline-directory-avatar-fallback" data-result-fallback aria-hidden="true"></span>
+        <span class="threadline-result-copy">
+          <strong data-result-name></strong>
+          <small data-result-handle></small>
+        </span>
+      </button>
+    </li>
+  </template>
+
+  <script src="account-client.js"></script>
+  <script src="accounts.js"></script>
+</body>
+</html>

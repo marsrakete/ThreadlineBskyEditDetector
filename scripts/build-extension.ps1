@@ -40,7 +40,12 @@ function Invoke-ExtensionChecks {
     (Join-Path $extensionPath "connection.js"),
     (Join-Path $extensionPath "content.js"),
     (Join-Path $extensionPath "permission.js"),
-    (Join-Path $extensionPath "settings.js")
+    (Join-Path $extensionPath "settings.js"),
+    (Join-Path $extensionPath "account-store.js"),
+    (Join-Path $extensionPath "account-client.js"),
+    (Join-Path $extensionPath "account-ui.js"),
+    (Join-Path $extensionPath "accounts.js"),
+    (Join-Path $extensionPath "network.js")
   )
   foreach ($scriptPath in $scriptPaths) {
     & node --check $scriptPath

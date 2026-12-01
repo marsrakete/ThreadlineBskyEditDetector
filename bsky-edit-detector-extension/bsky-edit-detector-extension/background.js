@@ -1,5 +1,9 @@
 "use strict";
 
+if (typeof importScripts === "function") {
+  importScripts("account-store.js");
+}
+
 let statusCache = null;
 let statusPending = null;
 let lastAttempt = 0;
@@ -159,11 +163,56 @@ function isSupportedApplicationPage(pageUrl) {
   return false;
 }
 
-/** Bearbeitet ausschließlich Statusanfragen aus eigenen Content-Scripts auf unterstützten Bluesky-Weboberflächen. @param {object} message Nachricht. @param {object} sender Absender. @param {Function} sendResponse Antwortkanal. @returns {boolean} Ob der asynchrone Antwortkanal offen bleibt. */
-function onMessage(message, sender, sendResponse) {
-  if (sender.id !== chrome.runtime.id || !isSupportedApplicationPage(sender.url)) {
+/** Prüft, ob die Anfrage aus einer eigenen Erweiterungsseite stammt. @param {string|undefined} pageUrl URL des Absenders. @returns {boolean} Ob es eine eigene chrome-extension-Seite ist. */
+function isOwnExtensionPage(pageUrl) {
+  if (typeof pageUrl !== "string") return false;
+  let url;
+  try {
+    url = new URL(pageUrl);
+  } catch {
     return false;
   }
+  if (url.protocol !== "chrome-extension:") return false;
+  return url.hostname === chrome.runtime.id;
+}
+
+/** Prüft, ob eine Nachricht eine Operation für private Account-Daten enthält. @param {object} message Runtime-Nachricht. @returns {boolean} Ob die Operation zur Account-Speicher-API gehört. */
+function isAccountStoreMessage(message) {
+  if (!message || typeof message.type !== "string") return false;
+  if (message.type.startsWith("threadline-accounts-")) return true;
+  if (message.type.startsWith("threadline-network-layout-")) return true;
+  return false;
+}
+
+/** Leitet eine erlaubte Account-Operation an den lokalen Store weiter. @param {object} message Runtime-Nachricht. @param {Function} sendResponse Antwortkanal des Absenders. @returns {boolean} Ob der asynchrone Antwortkanal offen bleibt. */
+function handleAccountStoreMessage(message, sendResponse) {
+  void processAccountStoreMessage(message, sendResponse);
+  return true;
+}
+
+/** Führt eine Account-Operation aus und sendet Erfolg oder verständlichen Fehler zurück. @param {object} message Runtime-Nachricht. @param {Function} sendResponse Antwortkanal des Absenders. @returns {Promise<void>} Abschluss der Operation. */
+async function processAccountStoreMessage(message, sendResponse) {
+  try {
+    if (typeof ThreadlineAccountStore === "undefined") throw new Error("Account-Speicher nicht verfügbar.");
+    const data = await ThreadlineAccountStore.handleRequest(message);
+    sendResponse({ ok: true, data });
+  } catch (error) {
+    let text = "Account-Daten konnten nicht gespeichert werden.";
+    if (error && typeof error.message === "string") text = error.message;
+    sendResponse({ ok: false, error: text });
+  }
+}
+
+/** Bearbeitet ausschließlich Statusanfragen aus eigenen Content-Scripts auf unterstützten Bluesky-Weboberflächen. @param {object} message Nachricht. @param {object} sender Absender. @param {Function} sendResponse Antwortkanal. @returns {boolean} Ob der asynchrone Antwortkanal offen bleibt. */
+function onMessage(message, sender, sendResponse) {
+  if (sender.id !== chrome.runtime.id) return false;
+  if (isAccountStoreMessage(message)) {
+    const supportedPage = isSupportedApplicationPage(sender.url);
+    const ownPage = isOwnExtensionPage(sender.url);
+    if (!supportedPage && !ownPage) return false;
+    return handleAccountStoreMessage(message, sendResponse);
+  }
+  if (!isSupportedApplicationPage(sender.url)) return false;
   if (message?.type === "bsky-server-status") {
     getStatus().then(sendResponse);
     return true;

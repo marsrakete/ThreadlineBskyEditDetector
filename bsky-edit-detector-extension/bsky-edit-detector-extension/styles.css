@@ -93,6 +93,314 @@
   will-change: opacity, transform;
 }
 
+.threadline-account-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: 4px;
+  vertical-align: middle;
+}
+
+.threadline-account-actions--profile {
+  position: absolute;
+  z-index: 1;
+  left: calc(100% + 8px);
+  bottom: 8px;
+  margin: 0;
+}
+
+.threadline-account-button {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(100, 116, 139, 0.55);
+  border-radius: 50%;
+  background: rgba(248, 250, 252, 0.94);
+  color: rgb(51, 65, 85);
+  font: 600 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.threadline-account-button:hover,
+.threadline-account-button:focus-visible {
+  border-color: rgb(79, 70, 229);
+  background: rgb(238, 242, 255);
+  color: rgb(55, 48, 163);
+}
+
+.threadline-account-dialog {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(80vh, 720px);
+  padding: 20px;
+  overflow: auto;
+  border: 1px solid rgba(100, 116, 139, 0.4);
+  border-radius: 14px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 18px 60px rgba(15, 23, 42, 0.28);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+.threadline-account-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.48);
+}
+
+.threadline-account-dialog-header,
+.threadline-account-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.threadline-account-dialog-header h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+}
+
+.threadline-account-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.threadline-account-identity-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.threadline-account-identity-copy .threadline-account-handle {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.threadline-account-avatar,
+.threadline-account-avatar-fallback {
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 50%;
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
+  color: CanvasText;
+  object-fit: cover;
+  font-weight: 700;
+}
+
+.threadline-account-avatar[hidden],
+.threadline-account-avatar-fallback[hidden] {
+  display: none;
+}
+
+.threadline-account-dialog button,
+.threadline-account-dialog input,
+.threadline-account-dialog textarea {
+  font: inherit;
+}
+
+.threadline-account-dialog button {
+  padding: 7px 10px;
+  border: 1px solid rgba(100, 116, 139, 0.5);
+  border-radius: 8px;
+  background: ButtonFace;
+  color: ButtonText;
+  cursor: pointer;
+}
+
+.threadline-account-dialog button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.threadline-account-dialog .threadline-account-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.threadline-account-handle,
+.threadline-account-empty,
+.threadline-account-feedback {
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+}
+
+.threadline-account-section {
+  margin-top: 18px;
+}
+
+.threadline-account-section h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.threadline-account-relationship-list,
+.threadline-account-search-results {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.threadline-account-relationship-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, CanvasText 7%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.threadline-account-relationship-avatar,
+.threadline-account-relationship-avatar-fallback {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 50%;
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
+  color: CanvasText;
+  object-fit: cover;
+  font-weight: 700;
+}
+
+.threadline-account-relationship-avatar[hidden],
+.threadline-account-relationship-avatar-fallback[hidden] {
+  display: none;
+}
+
+.threadline-account-relationship-copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.threadline-account-preview {
+  position: fixed;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(60vh, 420px);
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid rgba(100, 116, 139, 0.45);
+  border-radius: 10px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.24);
+  font: 13px/1.45 system-ui, sans-serif;
+}
+
+.threadline-account-preview-note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.threadline-account-preview-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.threadline-account-preview-relationship {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, CanvasText 7%, transparent);
+}
+
+.threadline-account-preview [data-preview-empty] {
+  margin: 0;
+}
+
+.threadline-account-preview-note:empty {
+  display: none;
+}
+
+.threadline-account-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.threadline-account-field input,
+.threadline-account-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid rgba(100, 116, 139, 0.5);
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  font-weight: 400;
+}
+
+.threadline-account-field textarea {
+  resize: vertical;
+}
+
+.threadline-account-dialog-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.threadline-account-result {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  gap: 9px;
+  text-align: left;
+}
+
+.threadline-account-result img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.threadline-account-result-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.threadline-account-result-copy span {
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.threadline-account-selected {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+
 @keyframes bsky-edit-detector-stardust {
   0%,
   100% {

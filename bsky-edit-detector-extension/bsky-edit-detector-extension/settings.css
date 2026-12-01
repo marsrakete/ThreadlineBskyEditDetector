@@ -25,6 +25,13 @@ body {
   font-size: 24px;
 }
 
+.threadline-settings-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .threadline-settings section {
   margin-top: 28px;
   padding: 20px;
@@ -91,4 +98,14 @@ body {
 .threadline-settings-slider output {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+}
+
+.threadline-settings-link {
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+  border-radius: 8px;
+  color: LinkText;
+  text-decoration: none;
 }

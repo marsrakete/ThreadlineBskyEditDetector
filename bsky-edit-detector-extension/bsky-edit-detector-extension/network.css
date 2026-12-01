@@ -1,0 +1,307 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.threadline-network {
+  box-sizing: border-box;
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+.threadline-network h1,
+.threadline-network p {
+  margin-top: 0;
+}
+
+.threadline-network-header,
+.threadline-network-header nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.threadline-network-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.threadline-network-header h1 {
+  margin-bottom: 4px;
+}
+
+.threadline-network-header p {
+  margin-bottom: 0;
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+}
+
+.threadline-network-header nav {
+  flex-wrap: wrap;
+}
+
+.threadline-network a {
+  color: LinkText;
+}
+
+.threadline-network-controls {
+  display: flex;
+  align-items: end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.threadline-network-view-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.threadline-network-view-controls button {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+  border-radius: 8px;
+  background: ButtonFace;
+  color: ButtonText;
+  font: inherit;
+  cursor: pointer;
+}
+
+.threadline-network-view-controls button:hover,
+.threadline-network-view-controls button:focus-visible {
+  border-color: Highlight;
+  outline: 2px solid color-mix(in srgb, Highlight 45%, transparent);
+  outline-offset: 1px;
+}
+
+.threadline-network-view-controls output {
+  min-width: 46px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.threadline-network-hint {
+  margin-bottom: 10px;
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+  font-size: 13px;
+}
+
+.threadline-network-controls label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.threadline-network-controls select {
+  min-width: min(320px, calc(100vw - 48px));
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+}
+
+.threadline-network-controls p {
+  margin-bottom: 8px;
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+}
+
+.threadline-network-empty {
+  max-width: 620px;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+  border-radius: 12px;
+}
+
+.threadline-network-scroll {
+  position: relative;
+  max-width: 100%;
+  max-height: min(72vh, 900px);
+  min-height: 360px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, CanvasText 2%, Canvas);
+  cursor: grab;
+  touch-action: none;
+}
+
+.threadline-network.is-dragging .threadline-network-scroll {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.threadline-network-world {
+  position: relative;
+  min-width: 760px;
+  min-height: 540px;
+}
+
+.threadline-network-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  isolation: isolate;
+  transform-origin: 0 0;
+}
+
+.threadline-network-edges,
+.threadline-network-edge-labels,
+.threadline-network-nodes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.threadline-network-edges {
+  z-index: 0;
+  overflow: visible;
+}
+
+.threadline-network-edges line {
+  stroke: color-mix(in srgb, LinkText 60%, CanvasText);
+  stroke-width: 2;
+  marker-end: url(#threadline-network-arrow);
+  transition: stroke-width 180ms ease;
+}
+
+.threadline-network-edges line.is-focused {
+  stroke-width: 3.5;
+}
+
+.threadline-network-edges marker path {
+  fill: color-mix(in srgb, LinkText 60%, CanvasText);
+}
+
+.threadline-network-edge-labels {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.threadline-network-edge-label {
+  position: absolute;
+  max-width: 180px;
+  padding: 3px 7px;
+  transform: translate(-50%, -50%);
+  border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+  border-radius: 999px;
+  background: Canvas;
+  color: CanvasText;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.threadline-network-edge-label.is-focused {
+  border-color: Highlight;
+  box-shadow: 0 0 0 2px color-mix(in srgb, Highlight 28%, transparent);
+  font-weight: 700;
+}
+
+.threadline-network-nodes {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.threadline-network-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  width: 180px;
+  min-height: 60px;
+  padding: 8px;
+  transform: translate(-50%, -50%);
+  border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
+  border-radius: 12px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.threadline-network-node:active {
+  cursor: grabbing;
+}
+
+.threadline-network-node:hover,
+.threadline-network-node:focus-visible,
+.threadline-network-node[aria-pressed="true"] {
+  border-color: Highlight;
+  outline: 2px solid color-mix(in srgb, Highlight 55%, transparent);
+  outline-offset: 1px;
+}
+
+.threadline-network-node.is-related {
+  border-color: color-mix(in srgb, Highlight 72%, CanvasText);
+  box-shadow: 0 0 0 1px color-mix(in srgb, Highlight 30%, transparent);
+}
+
+.threadline-network-avatar {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, LinkText 15%, Canvas);
+  color: LinkText;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+img.threadline-network-avatar {
+  object-fit: cover;
+}
+
+.threadline-network-avatar[hidden] {
+  display: none;
+}
+
+.threadline-network-node-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.threadline-network-node-copy strong,
+.threadline-network-node-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.threadline-network-node-copy span {
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .threadline-network {
+    padding: 20px 12px 32px;
+  }
+
+  .threadline-network-header nav {
+    justify-content: flex-start;
+  }
+}

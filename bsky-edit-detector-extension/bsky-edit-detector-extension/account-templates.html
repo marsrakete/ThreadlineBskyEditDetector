@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de">
+<body>
+  <template id="threadline-account-button-template">
+    <button class="threadline-account-button" type="button"></button>
+  </template>
+
+  <template id="threadline-account-preview-template">
+    <aside class="threadline-account-preview" role="tooltip">
+      <p class="threadline-account-preview-note" data-preview-note></p>
+      <ul class="threadline-account-preview-list" data-preview-relationships></ul>
+      <p class="threadline-account-empty" data-preview-empty>Keine Beziehungen gespeichert.</p>
+    </aside>
+  </template>
+
+  <template id="threadline-account-preview-relationship-template">
+    <li class="threadline-account-preview-relationship">
+      <img class="threadline-account-relationship-avatar" data-avatar alt="" hidden>
+      <span class="threadline-account-relationship-avatar-fallback" data-avatar-fallback aria-hidden="true"></span>
+      <span class="threadline-account-relationship-copy">
+        <strong data-display-name></strong>
+        <span class="threadline-account-handle" data-handle></span>
+        <span data-description></span>
+      </span>
+    </li>
+  </template>
+
+  <template id="threadline-account-view-template">
+    <dialog class="threadline-account-dialog" aria-labelledby="threadline-account-view-title">
+      <header class="threadline-account-dialog-header">
+        <div class="threadline-account-identity">
+          <img class="threadline-account-avatar" data-account-avatar alt="" hidden>
+          <span class="threadline-account-avatar-fallback" data-avatar-fallback aria-hidden="true"></span>
+          <span class="threadline-account-identity-copy">
+            <h2 id="threadline-account-view-title" data-account-title>Account</h2>
+            <span class="threadline-account-handle" data-account-handle></span>
+          </span>
+        </div>
+        <button type="button" class="threadline-account-close" data-close aria-label="Schließen">×</button>
+      </header>
+      <section class="threadline-account-section">
+        <h3>Notiz</h3>
+        <p data-account-note></p>
+        <p class="threadline-account-empty" data-note-empty>Keine Notiz gespeichert.</p>
+      </section>
+      <section class="threadline-account-section">
+        <h3>Beziehungen</h3>
+        <ul class="threadline-account-relationship-list" data-relationships></ul>
+        <p class="threadline-account-empty" data-relationships-empty>Keine Beziehungen gespeichert.</p>
+      </section>
+      <footer class="threadline-account-dialog-actions">
+        <button type="button" data-action="edit-note">Notiz bearbeiten</button>
+        <button type="button" data-action="add-relationship">Beziehung hinzufügen</button>
+      </footer>
+    </dialog>
+  </template>
+
+  <template id="threadline-account-note-template">
+    <dialog class="threadline-account-dialog" aria-labelledby="threadline-account-note-title">
+      <header class="threadline-account-dialog-header">
+        <h2 id="threadline-account-note-title">Notiz zu <span data-account-title></span></h2>
+        <button type="button" class="threadline-account-close" data-close aria-label="Schließen">×</button>
+      </header>
+      <p class="threadline-account-handle" data-account-handle></p>
+      <label class="threadline-account-field">Persönliche Notiz
+        <textarea data-note-input rows="7" maxlength="10000" placeholder="Was möchtest du dir zu diesem Account merken?"></textarea>
+      </label>
+      <p class="threadline-account-feedback" data-feedback aria-live="polite" hidden></p>
+      <footer class="threadline-account-dialog-actions">
+        <button type="button" data-close>Abbrechen</button>
+        <button type="button" data-action="save-note">Notiz speichern</button>
+      </footer>
+    </dialog>
+  </template>
+
+  <template id="threadline-account-relation-template">
+    <dialog class="threadline-account-dialog" aria-labelledby="threadline-account-relation-title">
+      <header class="threadline-account-dialog-header">
+        <h2 id="threadline-account-relation-title">Beziehung hinzufügen</h2>
+        <button type="button" class="threadline-account-close" data-close aria-label="Schließen">×</button>
+      </header>
+      <p class="threadline-account-handle">Ausgangs-Account: <strong data-source-account></strong></p>
+      <label class="threadline-account-field">Anderen Account suchen
+        <input type="search" data-search-input autocomplete="off" placeholder="Handle oder Name">
+      </label>
+      <ul class="threadline-account-search-results" data-search-results></ul>
+      <p class="threadline-account-selected" data-selected-account></p>
+      <label class="threadline-account-field">Beziehungstext
+        <input type="text" data-relation-label maxlength="200" placeholder="z. B. befreundet mit">
+      </label>
+      <p class="threadline-account-feedback" data-feedback aria-live="polite"></p>
+      <footer class="threadline-account-dialog-actions">
+        <button type="button" data-close>Abbrechen</button>
+        <button type="button" data-action="save-relationship" disabled>Beziehung speichern</button>
+      </footer>
+    </dialog>
+  </template>
+
+  <template id="threadline-account-search-result-template">
+    <li>
+      <button type="button" class="threadline-account-result">
+        <img data-avatar alt="" hidden>
+        <span class="threadline-account-result-copy">
+          <strong data-display-name></strong>
+          <span data-handle></span>
+        </span>
+      </button>
+    </li>
+  </template>
+
+  <template id="threadline-account-relationship-template">
+    <li class="threadline-account-relationship">
+      <img class="threadline-account-relationship-avatar" data-avatar alt="" hidden>
+      <span class="threadline-account-relationship-avatar-fallback" data-avatar-fallback aria-hidden="true"></span>
+      <span class="threadline-account-relationship-copy">
+        <strong data-display-name></strong>
+        <span class="threadline-account-handle" data-handle></span>
+        <span data-description></span>
+      </span>
+    </li>
+  </template>
+</body>
+</html>

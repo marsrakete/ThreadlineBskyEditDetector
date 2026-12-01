@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Threadline · Account-Netzwerk</title>
+  <link rel="stylesheet" href="network.css">
+</head>
+<body>
+  <template id="threadline-network-page-template">
+    <main class="threadline-network">
+      <header class="threadline-network-header">
+        <div>
+          <h1>Account-Netzwerk</h1>
+          <p>Deine gespeicherten Beziehungen zwischen Accounts.</p>
+        </div>
+        <nav aria-label="Erweiterungsnavigation">
+          <a href="accounts.html">Account-Verzeichnis</a>
+          <a href="settings.html">Einstellungen</a>
+        </nav>
+      </header>
+      <section class="threadline-network-controls" aria-label="Netzwerk-Auswahl">
+        <label for="threadline-network-center">Account im Fokus
+          <select id="threadline-network-center" data-center></select>
+        </label>
+        <div class="threadline-network-view-controls" aria-label="Netzwerkansicht">
+          <button type="button" data-zoom-out aria-label="Verkleinern" title="Verkleinern">−</button>
+          <output data-zoom-level aria-live="polite">100%</output>
+          <button type="button" data-zoom-in aria-label="Vergrößern" title="Vergrößern">+</button>
+          <button type="button" data-focus-center title="Account in die Mitte setzen und die anderen Accounts darum anordnen">Account zentrieren</button>
+        </div>
+        <p data-status aria-live="polite"></p>
+      </section>
+      <p class="threadline-network-hint">Accounts ziehen · freie Fläche ziehen, um das Netzwerk zu verschieben · Strg + Mausrad zum Zoomen · „Account zentrieren“ ordnet die Accounts neu an</p>
+      <p class="threadline-network-empty" data-empty hidden>Es gibt noch keine gespeicherten Beziehungen. Füge bei einem Account eine Beziehung hinzu, um hier dein Netzwerk aufzubauen.</p>
+      <div class="threadline-network-scroll" data-network-scroll>
+        <div class="threadline-network-world" data-network-world>
+          <div class="threadline-network-canvas" data-network-canvas>
+            <svg class="threadline-network-edges" data-edges aria-hidden="true">
+              <defs>
+                <marker id="threadline-network-arrow" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+                  <path d="M0,0 L10,4 L0,8 z"></path>
+                </marker>
+              </defs>
+              <g data-edge-lines></g>
+            </svg>
+            <div class="threadline-network-edge-labels" data-edge-labels></div>
+            <div class="threadline-network-nodes" data-nodes></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </template>
+
+  <template id="threadline-network-node-template">
+    <button class="threadline-network-node" type="button">
+      <img class="threadline-network-avatar" data-avatar alt="" hidden>
+      <span class="threadline-network-avatar" data-initials aria-hidden="true"></span>
+      <span class="threadline-network-node-copy">
+        <strong data-name></strong>
+        <span data-handle></span>
+      </span>
+    </button>
+  </template>
+
+  <template id="threadline-network-edge-label-template">
+    <span class="threadline-network-edge-label"><span data-label></span></span>
+  </template>
+
+  <script src="account-client.js"></script>
+  <script src="network.js"></script>
+</body>
+</html>
