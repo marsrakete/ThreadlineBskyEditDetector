@@ -3,17 +3,32 @@
 
   const API_BASE = "https://public.api.bsky.app/xrpc";
   const POST_PATH_RE = /^\/profile\/([^/]+)\/post\/([^/?#]+)/;
+  const POST_LINK_SELECTOR = 'a[href*="/profile/"][href*="/post/"]:not(.bsky-edit-detector-overlay *)';
+  const NOTIFICATION_REPLY_SELECTOR = '[data-testid^="notification-reply-"]';
   const CACHE_TTL_MS = 10 * 60 * 1000;
   const MAX_PARALLEL = 4;
   const SCAN_DELAY_MS = 350;
   const PLC_DIRECTORY_URL = "https://plc.directory";
   const WSOCIAL_PDS_HOSTS = new Set(["pds.wsocial.network"]);
   const MUTUAL_STARDUST_SETTING = "mutualStardust";
+  const MUTUAL_STARDUST_THEME_SETTING = "mutualStardustTheme";
+  const THREAD_DATA_BUTTON_SETTING = "showThreadDataButton";
   const MUTUAL_STARDUST_COUNT_SETTING = "mutualStardustCount";
   const MIN_MUTUAL_STARDUST_COUNT = 10;
   const MAX_MUTUAL_STARDUST_COUNT = 50;
   const DEFAULT_MUTUAL_STARDUST_COUNT = 20;
-  const STARDUST_GLYPHS = ["✦", "✧", "⋆", "❋", "✺", "✨", "·"];
+  const STARDUST_THEMES = {
+    stardust: { glyphs: ["✦", "✧", "⋆", "❋", "✺", "✨", "·"], color: "202, 138, 4" },
+    space: { glyphs: ["🪐", "🌙", "☄️", "🚀", "🛸", "🌌", "⭐"], color: "124, 92, 220" },
+    carnival: { glyphs: ["🎭", "🎉", "🎊", "🎈", "🥳", "🪅", "✨"], color: "219, 39, 119" },
+    birthday: { glyphs: ["🎂", "🧁", "🎈", "🎉", "🎁", "🍰", "✨"], color: "236, 72, 153" },
+    flowers: { glyphs: ["🌸", "🌼", "🌻", "🌷", "🦋", "🌿", "✨"], color: "219, 39, 119" },
+    ocean: { glyphs: ["🐠", "🐚", "🫧", "🐬", "🪸", "🌊", "✨"], color: "8, 145, 178" },
+    forest: { glyphs: ["🍃", "🍂", "🍄", "🌿", "🌱", "🦋", "✨"], color: "22, 120, 76" },
+    disco: { glyphs: ["🪩", "💃", "🕺", "🎶", "🌈", "✨", "🎵"], color: "147, 51, 234" },
+    halloween: { glyphs: ["🎃", "👻", "🦇", "🕸️", "🕷️", "🌙", "✨"], color: "234, 88, 12" },
+    winter: { glyphs: ["❄️", "☃️", "⛄", "🧊", "🌨️", "⭐", "✨"], color: "37, 99, 235" },
+  };
 
   const memoryCache = new Map();
   const pdsCache = new Map();
@@ -58,6 +73,7 @@
     const host = hostname.toLowerCase();
     if (host === "bsky.app") return true;
     if (host === "mu.social" || host.endsWith(".mu.social")) return true;
+    if (host === "cope.works") return true;
     if (host === "blacksky.app" || host.endsWith(".blacksky.app")) return true;
     if (host === "portal.eurosky.tech") return true;
     if (host === "eurosky.social" || host.endsWith(".eurosky.social")) return true;
@@ -232,12 +248,18 @@
     mutualStardustSettingsTask = extensionChrome.storage.sync.get({
       [MUTUAL_STARDUST_SETTING]: false,
       [MUTUAL_STARDUST_COUNT_SETTING]: DEFAULT_MUTUAL_STARDUST_COUNT,
+      [MUTUAL_STARDUST_THEME_SETTING]: "stardust",
     })
-      .then((settings) => ({
-        enabled: settings[MUTUAL_STARDUST_SETTING] === true,
-        count: normalizeMutualStardustCount(settings[MUTUAL_STARDUST_COUNT_SETTING]),
-      }))
-      .catch(() => ({ enabled: false, count: DEFAULT_MUTUAL_STARDUST_COUNT }));
+      .then((settings) => {
+        let theme = settings[MUTUAL_STARDUST_THEME_SETTING];
+        if (!Object.hasOwn(STARDUST_THEMES, theme)) theme = "stardust";
+        return {
+          enabled: settings[MUTUAL_STARDUST_SETTING] === true,
+          count: normalizeMutualStardustCount(settings[MUTUAL_STARDUST_COUNT_SETTING]),
+          theme,
+        };
+      })
+      .catch(() => ({ enabled: false, count: DEFAULT_MUTUAL_STARDUST_COUNT, theme: "stardust" }));
     return mutualStardustSettingsTask;
   }
 
@@ -316,6 +338,7 @@
     if (!(await isMutual(authorDid))) return;
 
     const seed = stardustSeed(postUri);
+    const theme = STARDUST_THEMES[stardustSettings.theme];
     const template = getMutualStardustTemplate();
     container.classList.add("bsky-edit-detector-has-mutual-stardust");
     for (let index = 0; index < stardustSettings.count; index++) {
@@ -325,8 +348,9 @@
       const vertical = getStardustVerticalPosition(seed, index, stardustSettings.count);
       const duration = 8000 + Math.round(stardustRandom(seed, index + 20) * 6000);
       const delay = -Math.round(stardustRandom(seed, index + 60) * duration);
-      const glyphIndex = Math.floor(stardustRandom(seed, index + 40) * STARDUST_GLYPHS.length);
-      star.dataset.glyph = STARDUST_GLYPHS[glyphIndex];
+      const glyphIndex = Math.floor(stardustRandom(seed, index + 40) * theme.glyphs.length);
+      star.dataset.glyph = theme.glyphs[glyphIndex];
+      star.style.setProperty("--stardust-color", theme.color);
       star.style.setProperty("--stardust-x", `${horizontal}%`);
       star.style.setProperty("--stardust-y", `${vertical}%`);
       star.style.setProperty("--stardust-duration", `${duration}ms`);
@@ -474,17 +498,54 @@
     return null;
   }
 
-  /** Lädt, normalisiert und puffert die Bearbeitungs- sowie PDS-Daten eines Posts. @param {object} parsed Aufgelöste Post-URL. @returns {Promise<object>} Bearbeitungs-, PDS- und Antwortdaten. */
-  async function getPostEditInfo(parsed) {
+  /** Lädt einen Post und seine öffentlich sichtbaren direkten Antworten. @param {string} uri AT-URI des Posts. @returns {Promise<object|null>} Thread-Datensatz oder null. */
+  async function getPostThread(uri) {
+    const response = await xrpc("app.bsky.feed.getPostThread", {
+      uri,
+      depth: 1,
+      parentHeight: 0,
+    }, AbortSignal.timeout(5000));
+    return response.thread;
+  }
+
+  /** Prüft, ob eine direkte Antwort dieselbe Post-URI mit einer anderen CID referenziert. @param {string} uri AT-URI des Posts. @param {string} cid Aktuelle Record-CID. @returns {Promise<boolean>} Ob eine sichtbare Antwort auf eine andere Fassung verweist. */
+  async function hasDifferentReplyCid(uri, cid) {
+    if (!cid) return false;
+    try {
+      const thread = await getPostThread(uri);
+      if (!thread || !thread.post || thread.post.uri !== uri || thread.post.cid !== cid) return false;
+      if (!Array.isArray(thread.replies)) return false;
+      for (const reply of thread.replies) {
+        const post = reply && reply.post;
+        const parent = post && post.record && post.record.reply && post.record.reply.parent;
+        if (!parent || parent.uri !== uri || typeof parent.cid !== "string") continue;
+        if (parent.cid && parent.cid !== cid) return true;
+      }
+    } catch (error) {
+      console.debug("Bsky Edit Detector: Antwortreferenzen konnten nicht geladen werden.", error);
+    }
+    return false;
+  }
+
+  /** Lädt, normalisiert und puffert Bearbeitungs-, PDS- und Antwortdaten eines Posts. @param {object} parsed Aufgelöste Post-URL. @param {Function|null} onActorDidResolved Optionale Rückruffunktion nach DID-Auflösung. @returns {Promise<object>} Bearbeitungs-, PDS- und Antwortdaten. */
+  async function getPostEditInfo(parsed, onActorDidResolved) {
     const cacheKey = `${parsed.actor}/${parsed.rkey}`;
     const cached = memoryCache.get(cacheKey);
-    if (cached && Date.now() - cached.time < CACHE_TTL_MS) return cached.value;
+    if (cached && Date.now() - cached.time < CACHE_TTL_MS) {
+      if (onActorDidResolved) onActorDidResolved(cached.value.actorDid);
+      return cached.value;
+    }
 
-    if (pending.has(cacheKey)) return pending.get(cacheKey);
+    if (pending.has(cacheKey)) {
+      const value = await pending.get(cacheKey);
+      if (onActorDidResolved) onActorDidResolved(value.actorDid);
+      return value;
+    }
 
     const task = enqueue(async () => {
       const did = await resolveHandleToDid(parsed.actor);
       if (!did) throw new Error("Could not resolve actor DID");
+      if (onActorDidResolved) onActorDidResolved(did);
 
       const recordResponse = await xrpc("com.atproto.repo.getRecord", {
         repo: did,
@@ -494,10 +555,13 @@
 
       const record = recordResponse?.value;
       const isPost = record?.$type === "app.bsky.feed.post";
-      const isEdited =
+      const hasEditMetadata =
         isPost &&
         typeof record.originalText === "string" &&
         typeof record.updatedAt === "string";
+      const uri = `at://${did}/app.bsky.feed.post/${parsed.rkey}`;
+      const cid = String(recordResponse?.cid || "");
+      const isEdited = hasEditMetadata || (isPost && await hasDifferentReplyCid(uri, cid));
       const pds = await getPdsForDid(did);
       const usesWsocialPds = isWsocialPds(pds);
       let replyRestriction = "";
@@ -515,21 +579,21 @@
       }
 
       let text = "";
-      let originalText = "";
+      let originalText = null;
       let createdAt = "";
       let updatedAt = "";
       if (isPost) {
         text = String(record.text || "");
         createdAt = String(record.createdAt || "");
       }
-      if (isEdited) {
+      if (hasEditMetadata) {
         originalText = String(record.originalText || "");
         updatedAt = String(record.updatedAt || "");
       }
 
       const value = {
-        uri: `at://${did}/app.bsky.feed.post/${parsed.rkey}`,
-        cid: String(recordResponse?.cid || ""),
+        uri,
+        cid,
         actorDid: did,
         sourceUrl: parsed.sourceUrl,
         isEdited,
@@ -710,6 +774,275 @@
       let variant = "reply-blocked";
       if (info.personalReplyStatus.startsWith("Du kannst antworten")) variant = "reply-possible";
       addSignalBadge(container, "personal-reply-status", info.personalReplyStatus, variant);
+    }
+  }
+
+  /** Erstellt oder findet das Template für die Thread-Daten-Schaltfläche. Keine Parameter. @returns {HTMLTemplateElement} Wiederverwendbares Button-Template. */
+  function getThreadDataButtonTemplate() {
+    const existing = document.getElementById("bsky-edit-detector-thread-button-template");
+    if (existing instanceof HTMLTemplateElement) return existing;
+    const template = document.createElement("template");
+    template.id = "bsky-edit-detector-thread-button-template";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "bsky-edit-detector-thread-button";
+    button.textContent = "Thread-Daten";
+    template.content.appendChild(button);
+    document.documentElement.appendChild(template);
+    return template;
+  }
+
+  /** Fügt einen Button zum Öffnen der Thread-Daten in die Post-Karte ein. @param {Element|null} container Zugehörige Post-Karte. @param {object} parsed Aufgelöste Post-Adresse. @returns {void} */
+  function addThreadDataButton(container, parsed) {
+    if (!container) return;
+    if (document.documentElement && document.documentElement.hasAttribute("data-bsky-edit-detector-hide-thread-data")) return;
+    if (container.querySelector(".bsky-edit-detector-thread-button")) return;
+    const button = getThreadDataButtonTemplate().content.firstElementChild.cloneNode(true);
+    button.dataset.actor = parsed.actor;
+    button.dataset.rkey = parsed.rkey;
+    button.dataset.sourceUrl = parsed.sourceUrl;
+    button.addEventListener("click", handleThreadDataButtonClick);
+    const target = findInsertionPoint(container) || container;
+    target.appendChild(button);
+  }
+
+  /** Öffnet die Thread-Daten zum angeklickten Post. @param {MouseEvent} event Klickereignis des Thread-Daten-Buttons. @returns {void} */
+  function handleThreadDataButtonClick(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const button = event.currentTarget;
+    if (!(button instanceof HTMLButtonElement)) return;
+    const parsed = {
+      actor: button.dataset.actor,
+      rkey: button.dataset.rkey,
+      sourceUrl: button.dataset.sourceUrl,
+    };
+    void showThreadData(parsed);
+  }
+
+  /** Erstellt oder findet das Template für die Thread-Daten-Dialogstruktur. Keine Parameter. @returns {HTMLTemplateElement} Wiederverwendbares Dialog-Template. */
+  function getThreadDataDialogTemplate() {
+    const existing = document.getElementById("bsky-edit-detector-thread-dialog-template");
+    if (existing instanceof HTMLTemplateElement) return existing;
+    const template = document.createElement("template");
+    template.id = "bsky-edit-detector-thread-dialog-template";
+    const dialog = createThreadElement("dialog", "bsky-edit-detector-thread-dialog", "");
+    dialog.setAttribute("aria-label", "Thread-Daten");
+    const closeForm = document.createElement("form");
+    closeForm.method = "dialog";
+    closeForm.className = "bsky-edit-detector-actions";
+    const closeButton = createThreadElement("button", "", "Schließen");
+    closeButton.autofocus = true;
+    closeForm.appendChild(closeButton);
+    dialog.appendChild(closeForm);
+    dialog.appendChild(createThreadElement("h2", "", "Thread-Daten"));
+    const status = createThreadElement("p", "", "Thread-Daten werden geladen …");
+    status.setAttribute("role", "status");
+    dialog.appendChild(status);
+    dialog.appendChild(createThreadElement("div", "bsky-edit-detector-thread-content", ""));
+    template.content.appendChild(dialog);
+    document.documentElement.appendChild(template);
+    return template;
+  }
+
+  /** Erstellt oder findet das Template für eine Tabellenzeile mit CID-Referenzen. Keine Parameter. @returns {HTMLTemplateElement} Wiederverwendbares Tabellenzeilen-Template. */
+  function getThreadDataRowTemplate() {
+    const existing = document.getElementById("bsky-edit-detector-thread-row-template");
+    if (existing instanceof HTMLTemplateElement) return existing;
+    const template = document.createElement("template");
+    template.id = "bsky-edit-detector-thread-row-template";
+    const row = document.createElement("tr");
+    const postCell = document.createElement("th");
+    postCell.scope = "row";
+    postCell.appendChild(createThreadElement("span", "", ""));
+    postCell.appendChild(createThreadElement("code", "bsky-edit-detector-thread-uri", ""));
+    row.appendChild(postCell);
+    row.appendChild(createThreadElement("td", "bsky-edit-detector-thread-text", ""));
+    row.appendChild(createThreadElement("td", "", ""));
+    row.appendChild(createThreadElement("td", "", ""));
+    row.appendChild(createThreadElement("td", "", ""));
+    template.content.appendChild(row);
+    document.documentElement.appendChild(template);
+    return template;
+  }
+
+  /** Erstellt ein Thread-Daten-Element mit Klasse und sicherem Textinhalt. @param {string} tagName HTML-Elementname. @param {string} className Optionale CSS-Klasse. @param {string} text Sichtbarer Text. @returns {HTMLElement} Erzeugtes Element. */
+  function createThreadElement(tagName, className, text) {
+    const element = document.createElement(tagName);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    return element;
+  }
+
+  /** Rendert eine Thread-Referenzzelle mit URI, CID und Vergleich zum aktuellen Record. @param {HTMLTableCellElement} cell Zielzelle. @param {object|null} reference Parent- oder Root-Referenz. @param {string} uri URI des aktuellen Posts. @param {string} recordCid Aktuelle Record-CID. @returns {void} */
+  function renderThreadReferenceCell(cell, reference, uri, recordCid) {
+    cell.replaceChildren();
+    if (!reference || !reference.uri || !reference.cid) {
+      cell.textContent = "—";
+      return;
+    }
+    cell.appendChild(createThreadElement("code", "", reference.uri));
+    cell.appendChild(createThreadElement("code", "", reference.cid));
+    if (reference.uri !== uri || !recordCid) return;
+    let comparisonText = "CID weicht ab";
+    let comparisonClass = "bsky-edit-detector-cid-mismatch";
+    if (reference.cid === recordCid) {
+      comparisonText = "Stimmt überein";
+      comparisonClass = "bsky-edit-detector-cid-match";
+    }
+    cell.appendChild(createThreadElement("strong", comparisonClass, comparisonText));
+  }
+
+  /** Rendert eine Post- oder Antwortzeile mit aktuellen Parent- und Root-Referenzen. @param {HTMLTableSectionElement} body Tabelleninhalt. @param {object} view Öffentliche Post-Ansicht. @param {string} label Zeilentitel. @param {string} uri URI des betrachteten Posts. @param {string} recordCid Aktuelle Record-CID. @returns {void} */
+  function appendThreadDataRow(body, view, label, uri, recordCid) {
+    const row = getThreadDataRowTemplate().content.firstElementChild.cloneNode(true);
+    const cells = row.querySelectorAll("th, td");
+    cells[0].querySelector("span").textContent = label;
+    cells[0].querySelector("code").textContent = String(view.uri || "");
+    cells[1].textContent = String(view.record && view.record.text || "—");
+    cells[2].textContent = String(view.cid || "—");
+    const reply = view.record && view.record.reply;
+    const parent = reply && reply.parent;
+    const root = reply && reply.root;
+    renderThreadReferenceCell(cells[3], parent, uri, recordCid);
+    renderThreadReferenceCell(cells[4], root, uri, recordCid);
+    body.appendChild(row);
+  }
+
+  /** Rendert Thread-Tabelle und Diagrammplatzhalter aus der öffentlichen Thread-Antwort. @param {HTMLElement} target Dialoginhalt. @param {object} thread Öffentlicher Thread. @param {object} record Aktueller Repository-Record samt CID. @param {string} uri URI des Posts. @returns {HTMLElement} Platzhalter für das Verlaufsdiagramm. */
+  function renderThreadData(target, thread, record, uri) {
+    const post = thread && thread.post;
+    if (!post || post.uri !== uri) throw new Error("Post fehlt in der Thread-Antwort.");
+    const currentCid = String(record.cid || "");
+    const currentCidLine = createThreadElement("p", "", "");
+    currentCidLine.appendChild(createThreadElement("strong", "", "Aktuelle Record-CID "));
+    currentCidLine.appendChild(createThreadElement("code", "", currentCid || "—"));
+    target.appendChild(currentCidLine);
+    if (post.cid !== currentCid) {
+      target.appendChild(createThreadElement("p", "", "Thread-Ansicht und Record liefern unterschiedliche CIDs."));
+    }
+
+    const diagramSection = document.createElement("section");
+    diagramSection.setAttribute("aria-label", "Verlauf der Post-Fassungen");
+    diagramSection.appendChild(createThreadElement("h3", "", "Verlauf der Post-Fassungen"));
+    const diagram = createThreadElement("div", "bsky-edit-detector-thread-diagram", "Diagramm wird geladen …");
+    diagramSection.appendChild(diagram);
+    target.appendChild(diagramSection);
+
+    const tableWrap = createThreadElement("div", "bsky-edit-detector-thread-table-wrap", "");
+    tableWrap.tabIndex = 0;
+    tableWrap.setAttribute("role", "region");
+    tableWrap.setAttribute("aria-label", "CID-Referenzen");
+    const table = createThreadElement("table", "bsky-edit-detector-thread-table", "");
+    table.appendChild(createThreadElement("caption", "", "Post und direkte Antworten aus der öffentlichen Thread-Ansicht"));
+    const headings = ["Post", "Text", "CID in der Thread-Ansicht", "Parent-Referenz", "Root-Referenz"];
+    const head = document.createElement("thead");
+    const headingRow = document.createElement("tr");
+    for (let index = 0; index < headings.length; index++) {
+      const heading = createThreadElement("th", "", headings[index]);
+      heading.scope = "col";
+      if (index === 1) heading.className = "bsky-edit-detector-thread-text-heading";
+      headingRow.appendChild(heading);
+    }
+    head.appendChild(headingRow);
+    table.appendChild(head);
+    const body = document.createElement("tbody");
+    appendThreadDataRow(body, post, "Ausgewählter Post", uri, currentCid);
+    const replies = [];
+    if (Array.isArray(thread.replies)) {
+      for (const reply of thread.replies) {
+        if (reply && reply.post) replies.push(reply.post);
+      }
+    }
+    for (const reply of replies) {
+      let replyLabel = "Antwort von @unbekannt";
+      if (reply.author && reply.author.handle) replyLabel = `Antwort von @${reply.author.handle}`;
+      appendThreadDataRow(body, reply, replyLabel, uri, currentCid);
+    }
+    table.appendChild(body);
+    tableWrap.appendChild(table);
+    target.appendChild(tableWrap);
+    if (replies.length === 0) {
+      target.appendChild(createThreadElement("p", "", "Keine direkten Antworten in der API-Antwort verfügbar."));
+    }
+    return diagram;
+  }
+
+  /** Erstellt eine Mermaid-Beschreibung der chronologischen Antworten und ihrer CID-Bezüge. @param {object} thread Öffentlicher Thread. @param {object} record Aktueller Repository-Record. @param {string} uri AT-URI des betrachteten Posts. @returns {string} Mermaid-Flowchart-Quelle. */
+  function threadDiagramSource(thread, record, uri) {
+    const cid = String(record.cid || "");
+    const shortCid = (value) => String(value || "").replace(/[^a-z0-9]/gi, "").slice(0, 18);
+    const lines = ["flowchart TB"];
+    const post = thread.post;
+    const currentText = String(record.value && record.value.text || "").replace(/[\"<>]/g, " ").slice(0, 180);
+    lines.push(`current["Aktuelle Fassung<br/>CID ${shortCid(cid)}<br/>${currentText}"]`);
+    let replyIndex = 0;
+    if (Array.isArray(thread.replies)) {
+      for (const reply of thread.replies) {
+        const view = reply && reply.post;
+        const parent = view && view.record && view.record.reply && view.record.reply.parent;
+        if (!parent || parent.uri !== uri) continue;
+        replyIndex += 1;
+        const handle = String(view.author && view.author.handle || "unbekannt").replace(/[^a-z0-9.-]/gi, "");
+        const text = String(view.record && view.record.text || "").replace(/[\"<>]/g, " ").slice(0, 180);
+        const replyId = `reply${replyIndex}`;
+        lines.push(`${replyId}["Antwort<br/>@${handle}<br/>Bezug auf CID ${shortCid(parent.cid)}<br/>${text}"]`);
+        if (parent.cid !== cid) {
+          const versionId = `version${replyIndex}`;
+          lines.push(`${versionId}["Referenzierte Fassung<br/>CID ${shortCid(parent.cid)}<br/>Zeitpunkt unbekannt"]`);
+          lines.push(`${versionId} -.->|referenziert von| ${replyId}`);
+        }
+        lines.push(`current --> ${replyId}`);
+      }
+    }
+    return lines.join("\n");
+  }
+
+  /** Rendert das Verlaufsdiagramm oder zeigt bei fehlender Mermaid-Bibliothek den Quelltext. @param {HTMLElement} target Diagrammplatzhalter. @param {object} thread Öffentlicher Thread. @param {object} record Aktueller Repository-Record. @param {string} uri AT-URI des Posts. @returns {Promise<void>} Abschluss des Renderns. */
+  async function renderThreadDiagram(target, thread, record, uri) {
+    const source = threadDiagramSource(thread, record, uri);
+    const mermaid = globalThis.mermaid;
+    try {
+      if (!mermaid || !mermaid.render) throw new Error("Mermaid fehlt im Content-Script.");
+      mermaid.initialize({ startOnLoad: false, securityLevel: "strict", htmlLabels: false, theme: "neutral" });
+      const result = await mermaid.render(`threadline-diagram-${Date.now()}`, source);
+      if (!target.isConnected) return;
+      const parsedSvg = new DOMParser().parseFromString(result.svg, "image/svg+xml").documentElement;
+      target.replaceChildren(document.importNode(parsedSvg, true));
+    } catch (error) {
+      if (!target.isConnected) return;
+      const details = document.createElement("details");
+      const summary = createThreadElement("summary", "", "Diagramm-Quelltext anzeigen");
+      const code = createThreadElement("pre", "", source);
+      const explanation = createThreadElement("p", "", "Das Diagramm konnte nicht gerendert werden.");
+      details.append(summary, code);
+      target.replaceChildren(explanation, details);
+    }
+  }
+
+  /** Öffnet den Thread-Daten-Dialog, lädt Post und Antworten und zeigt Tabelle sowie Diagramm. @param {object} parsed Aufgelöste Post-Adresse. @returns {Promise<void>} Abschluss der Anzeige. */
+  async function showThreadData(parsed) {
+    const dialog = getThreadDataDialogTemplate().content.firstElementChild.cloneNode(true);
+    const status = dialog.querySelector('[role="status"]');
+    const content = dialog.querySelector(".bsky-edit-detector-thread-content");
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    try {
+      const did = await resolveHandleToDid(parsed.actor);
+      if (!did || !dialog.open) return;
+      const uri = `at://${did}/app.bsky.feed.post/${parsed.rkey}`;
+      const [thread, record] = await Promise.all([
+        getPostThread(uri),
+        xrpc("com.atproto.repo.getRecord", { repo: did, collection: "app.bsky.feed.post", rkey: parsed.rkey }, AbortSignal.timeout(5000)),
+      ]);
+      if (!dialog.open) return;
+      const diagram = renderThreadData(content, thread, record, uri);
+      status.hidden = true;
+      await renderThreadDiagram(diagram, thread, record, uri);
+    } catch (error) {
+      console.debug("Bsky Edit Detector: Thread-Daten konnten nicht geladen werden.", error);
+      status.textContent = "Thread-Daten konnten nicht geladen werden. Schließe den Dialog und öffne ihn erneut.";
     }
   }
 
@@ -922,7 +1255,19 @@
     const overlay = getEditDialogTemplate().content.firstElementChild.cloneNode(true);
     const dialog = overlay.querySelector(".bsky-edit-detector-dialog");
 
-    const diff = diffTokens(info.originalText, info.text);
+    let diff = null;
+    if (typeof info.originalText === "string") diff = diffTokens(info.originalText, info.text);
+
+    const description = dialog.querySelector(".bsky-edit-detector-muted");
+    const legend = dialog.querySelector(".bsky-edit-detector-legend");
+    const note = dialog.querySelector(".bsky-edit-detector-note");
+    if (diff) {
+      description.textContent = "Dieser Post enthält eine Bearbeitung, die in seinem Record dokumentiert wurde.";
+    } else {
+      description.textContent = "Eine direkte Antwort verweist auf eine andere Fassung dieses Posts. Der genaue Bearbeitungszeitpunkt ist unbekannt.";
+      legend.hidden = true;
+      note.textContent = "Die frühere Textfassung ist über die öffentlichen Postdaten nicht verfügbar.";
+    }
 
     dialog.querySelector('[data-info="created-at"]').textContent = formatDate(info.createdAt);
     dialog.querySelector('[data-info="updated-at"]').textContent = formatDate(info.updatedAt);
@@ -932,8 +1277,13 @@
 
     document.documentElement.appendChild(overlay);
 
-    renderDiff(dialog.querySelector('[data-side="old"]'), diff.oldParts);
-    renderDiff(dialog.querySelector('[data-side="new"]'), diff.newParts);
+    if (diff) {
+      renderDiff(dialog.querySelector('[data-side="old"]'), diff.oldParts);
+      renderDiff(dialog.querySelector('[data-side="new"]'), diff.newParts);
+    } else {
+      dialog.querySelector('[data-side="old"]').textContent = "Frühere Fassung nicht verfügbar.";
+      dialog.querySelector('[data-side="new"]').textContent = info.text;
+    }
 
     overlay.addEventListener("click", closeEditDialogOnOverlayClick);
     dialog.querySelector(".bsky-edit-detector-close").addEventListener("click", closeEditDialog);
@@ -964,6 +1314,7 @@
 
   /** Lädt die Post-Informationen und fügt Bearbeitungs- sowie Kontohinweise ein. @param {object} parsed Aufgelöste Post-URL. @param {Element|null} container Zugehöriger Post-Container. @returns {Promise<void>} Abschluss der Verarbeitung. */
   async function processPost(parsed, container) {
+    addThreadDataButton(container, parsed);
     try {
       const info = await getPostEditInfo(parsed);
       if (info.isEdited) addBadge(container, info);
@@ -1035,11 +1386,18 @@
   if (extensionChrome?.storage?.onChanged) {
     extensionChrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "sync") return;
-      const hasEnabledChange = Boolean(changes[MUTUAL_STARDUST_SETTING]);
-      const hasCountChange = Boolean(changes[MUTUAL_STARDUST_COUNT_SETTING]);
-      if (!hasEnabledChange && !hasCountChange) return;
-      refreshMutualStardust();
+      const hasStardustChange = Boolean(changes[MUTUAL_STARDUST_SETTING] || changes[MUTUAL_STARDUST_COUNT_SETTING] || changes[MUTUAL_STARDUST_THEME_SETTING]);
+      const hasThreadDataChange = Boolean(changes[THREAD_DATA_BUTTON_SETTING]);
+      if (hasStardustChange) refreshMutualStardust();
+      if (hasThreadDataChange) {
+        if (changes[THREAD_DATA_BUTTON_SETTING].newValue === false) document.documentElement.setAttribute("data-bsky-edit-detector-hide-thread-data", "");
+        else document.documentElement.removeAttribute("data-bsky-edit-detector-hide-thread-data");
+        scheduleScan();
+      }
     });
+    extensionChrome.storage.sync.get({ [THREAD_DATA_BUTTON_SETTING]: true }).then((settings) => {
+      if (settings[THREAD_DATA_BUTTON_SETTING] === false) document.documentElement.setAttribute("data-bsky-edit-detector-hide-thread-data", "");
+    }).catch(() => {});
   }
 
   scanPage();

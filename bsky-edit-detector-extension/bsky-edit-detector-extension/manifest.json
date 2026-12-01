@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Threadline Bluesky Edit & PDS Status",
   "version": "0.10.0",
-  "description": "Edit details, WSocial signals and PDS status for Bluesky, Mu, Blacksky and Eurosky. https://github.com/marsrakete/ThreadlineBskyEditDetector",
+  "description": "Edit details, WSocial signals and PDS status for Bluesky, Mu, Cope, Blacksky and Eurosky. https://github.com/marsrakete/ThreadlineBskyEditDetector",
   "permissions": [
     "storage"
   ],
@@ -10,6 +10,7 @@
     "https://bsky.app/*",
     "https://mu.social/*",
     "https://*.mu.social/*",
+    "https://cope.works/*",
     "https://blacksky.app/*",
     "https://*.blacksky.app/*",
     "https://portal.eurosky.tech/*",
@@ -39,6 +40,7 @@
         "https://bsky.app/*",
         "https://mu.social/*",
         "https://*.mu.social/*",
+        "https://cope.works/*",
         "https://blacksky.app/*",
         "https://*.blacksky.app/*",
         "https://portal.eurosky.tech/*",
@@ -50,6 +52,7 @@
         "connection.js",
         "account-client.js",
         "account-ui.js",
+        "vendor/mermaid/mermaid.tiny.js",
         "content.js"
       ],
       "css": [
@@ -65,6 +68,7 @@
         "https://bsky.app/*",
         "https://mu.social/*",
         "https://*.mu.social/*",
+        "https://cope.works/*",
         "https://blacksky.app/*",
         "https://*.blacksky.app/*",
         "https://portal.eurosky.tech/*",
