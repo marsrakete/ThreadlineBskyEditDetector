@@ -5,11 +5,21 @@
     <button class="threadline-account-button" type="button"></button>
   </template>
 
+  <template id="threadline-account-bubble-icon-template">
+    <svg class="threadline-account-bubble-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 5.5h11.5a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H9l-4.5 3v-3.1a3 3 0 0 1-.5-1.9v-6a3 3 0 0 1 3-3Z"></path>
+      <path d="M12.5 10.5h7a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H18l-3 2v-2"></path>
+      <path d="M8.25 9.5v4.5M6 11.75h4.5"></path>
+    </svg>
+  </template>
+
   <template id="threadline-account-preview-template">
     <aside class="threadline-account-preview" role="tooltip">
       <p class="threadline-account-preview-note" data-preview-note></p>
       <ul class="threadline-account-preview-list" data-preview-relationships></ul>
       <p class="threadline-account-empty" data-preview-empty>Keine Beziehungen gespeichert.</p>
+      <ul class="threadline-account-preview-bubbles" data-preview-bubbles hidden></ul>
+      <p class="threadline-account-empty" data-preview-bubble-empty hidden>In keiner Bubble.</p>
     </aside>
   </template>
 
@@ -23,6 +33,10 @@
         <span data-description></span>
       </span>
     </li>
+  </template>
+
+  <template id="threadline-account-preview-bubble-template">
+    <li class="threadline-account-preview-bubble"></li>
   </template>
 
   <template id="threadline-account-view-template">
@@ -117,6 +131,32 @@
         <span class="threadline-account-handle" data-handle></span>
         <span data-description></span>
       </span>
+    </li>
+  </template>
+
+  <template id="threadline-account-bubble-template">
+    <dialog class="threadline-account-dialog" aria-labelledby="threadline-account-bubble-title">
+      <header class="threadline-account-dialog-header">
+        <h2 id="threadline-account-bubble-title"><span data-account-title></span> zu einer Bubble hinzufügen</h2>
+        <button type="button" class="threadline-account-close" data-close aria-label="Schließen">×</button>
+      </header>
+      <p class="threadline-account-handle" data-account-handle></p>
+      <ul class="threadline-account-bubble-list" data-bubble-list></ul>
+      <p class="threadline-account-empty" data-bubble-empty hidden>Du hast noch keine Bubbles angelegt.</p>
+      <p class="threadline-account-feedback" data-bubble-feedback aria-live="polite"></p>
+      <footer class="threadline-account-dialog-actions">
+        <a data-bubbles-link>Bubbles verwalten</a>
+        <button type="button" data-close>Fertig</button>
+      </footer>
+    </dialog>
+  </template>
+
+  <template id="threadline-account-bubble-option-template">
+    <li>
+      <button type="button" class="threadline-account-bubble-option" data-bubble-id>
+        <span data-bubble-name></span>
+        <small data-bubble-status></small>
+      </button>
     </li>
   </template>
 </body>

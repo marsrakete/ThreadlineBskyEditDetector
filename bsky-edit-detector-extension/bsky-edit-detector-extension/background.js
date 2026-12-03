@@ -8,6 +8,40 @@ let statusCache = null;
 let statusPending = null;
 let lastAttempt = 0;
 const healthCache = new Map();
+const SOCIOGRAM_PAGES = ["accounts.html", "bubbles.html", "network.html"];
+
+/** Öffnet eine erlaubte Soziogramm-Seite und verwendet einen bereits geöffneten Soziogramm-Tab wieder. @param {string} pageName Dateiname der gewünschten Erweiterungsseite. @returns {Promise<void>} Abschluss der Tab-Navigation. */
+async function openSociogramPage(pageName) {
+  if (!SOCIOGRAM_PAGES.includes(pageName)) throw new Error("Unzulässige Soziogramm-Seite.");
+  const targetUrl = chrome.runtime.getURL(pageName);
+  const sociogramUrls = SOCIOGRAM_PAGES.map((page) => chrome.runtime.getURL(page));
+  if (typeof chrome.runtime.getContexts === "function") {
+    try {
+      const contexts = await chrome.runtime.getContexts({
+        contextTypes: ["TAB"],
+        documentUrls: sociogramUrls,
+      });
+      if (contexts.length > 0) {
+        await chrome.tabs.update(contexts[0].tabId, { active: true, url: targetUrl });
+        return;
+      }
+    } catch {
+      // Browser ohne getContexts öffnen die Zielseite in einem neuen Erweiterungs-Tab.
+    }
+  }
+  await chrome.tabs.create({ url: targetUrl });
+}
+
+/** Prüft den Absender und öffnet eine Soziogramm-Seite über den Erweiterungsdienst. @param {object} message Navigationsanfrage mit pageName. @param {object} sender Absender der Laufzeitnachricht. @param {Function} sendResponse Antwortkanal. @returns {boolean} Ob der asynchrone Antwortkanal offen bleibt. */
+function handleSociogramNavigationMessage(message, sender, sendResponse) {
+  const supportedPage = isSupportedApplicationPage(sender.url);
+  const ownPage = isOwnExtensionPage(sender.url);
+  if (!supportedPage && !ownPage) return false;
+  openSociogramPage(message.pageName)
+    .then(() => sendResponse({ ok: true }))
+    .catch(() => sendResponse({ ok: false }));
+  return true;
+}
 
 /** Validiert einen öffentlichen HTTPS-PDS-Ursprung. @param {unknown} value Adresse. @returns {string|null} Ursprung oder null. */
 function pdsOrigin(value) {
@@ -206,6 +240,9 @@ async function processAccountStoreMessage(message, sendResponse) {
 /** Bearbeitet ausschließlich Statusanfragen aus eigenen Content-Scripts auf unterstützten Bluesky-Weboberflächen. @param {object} message Nachricht. @param {object} sender Absender. @param {Function} sendResponse Antwortkanal. @returns {boolean} Ob der asynchrone Antwortkanal offen bleibt. */
 function onMessage(message, sender, sendResponse) {
   if (sender.id !== chrome.runtime.id) return false;
+  if (message?.type === "threadline-open-sociogram-page") {
+    return handleSociogramNavigationMessage(message, sender, sendResponse);
+  }
   if (isAccountStoreMessage(message)) {
     const supportedPage = isSupportedApplicationPage(sender.url);
     const ownPage = isOwnExtensionPage(sender.url);

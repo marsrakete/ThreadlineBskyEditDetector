@@ -1,14 +1,14 @@
-# Threadline Bluesky Edit & PDS Status
+# Threadline Social Tools
 
-Diese Browser-Erweiterung zeigt bearbeitete Bluesky-Posts von mu.social an und macht die aktuelle Bluesky-Verbindung einschließlich des verwendeten PDS sichtbar.
+Threadline Social Tools hilft dir, dich im AT-Protokoll zurechtzufinden: Die Erweiterung macht unterstützte Post-Bearbeitungen sichtbar, zeigt Informationen zur Verbindung und zum Status deines PDS und bietet ein privates Soziogramm für deine Account-Notizen, Beziehungen und Bubbles. Sie funktioniert auf Bluesky sowie auf Mu, Cope, Blacksky und Eurosky.
 
-Projekt: <https://github.com/marsrakete/ThreadlineBskyEditDetector>
+Projekt: <https://github.com/marsrakete/ThreadlineSocialTools>
 
 Datenschutzerklärung: [PRIVACY.md](PRIVACY.md)
 
 ## Installation in Chrome und Edge
 
-1. Die ZIP-Datei herunterladen und entpacken.
+1. Die [aktuelle Extension-ZIP herunterladen](https://github.com/marsrakete/ThreadlineSocialTools/raw/refs/heads/main/threadline-social-tools.zip) und entpacken.
 2. `chrome://extensions` beziehungsweise `edge://extensions` öffnen.
 3. Den Entwicklermodus aktivieren.
 4. „Entpackte Erweiterung laden“ wählen.
@@ -29,9 +29,12 @@ Nach einem Update der Erweiterung muss sie auf der Erweiterungsseite neu geladen
 - Eine sichtbare, geöffnete Anzeige ruft Status- und PDS-Informationen höchstens einmal pro Minute erneut ab.
 - Unter „Mehr Spaß“ lassen sich Mutual-Animationen einschalten, ein Thema wählen und die Symbolanzahl festlegen. Die Animationen erscheinen bei gegenseitigem Folgen.
 - Neben Profil-Avataren gibt es Aktionen zum Anzeigen und Bearbeiten persönlicher Account-Notizen sowie zum Verknüpfen zweier Accounts mit einem frei formulierten Beziehungstext.
-- Das Account-Verzeichnis zeigt gespeicherte Accounts zunächst kompakt mit Avatar und Hinweisen auf Notizen und Beziehungen. Beim Öffnen lassen sich Notizen und ein- oder ausgehende Beziehungen bearbeiten, neue Accounts suchen und verknüpfen sowie Einträge löschen. JSON-Export und -Import führen Einträge anhand der DID beziehungsweise Beziehungs-ID zusammen.
-- Über „Netzwerk anzeigen“ im Erweiterungsmenü öffnet sich ein Soziogramm mit Avataren und beschrifteten Verbindungen. „Account zentrieren“ setzt den gewählten Account in die Mitte und ordnet die anderen Accounts darum an; seine direkten Beziehungen werden hervorgehoben. Accounts lassen sich verschieben, der Arbeitsbereich wächst beim Verschieben mit, und die Fläche kann geschwenkt und gezoomt werden. Anordnung und Ansicht werden lokal gespeichert.
-- Account-Notizen und Beziehungen werden lokal in der Erweiterung gespeichert. Sie werden nicht automatisch synchronisiert; der JSON-Export kann zum Sichern oder Übertragen verwendet werden.
+- Das Account-Verzeichnis zeigt gespeicherte Accounts zunächst kompakt mit Avatar und Hinweisen auf Notizen und Beziehungen. Beim Öffnen lassen sich Notizen und ein- oder ausgehende Beziehungen bearbeiten, neue Accounts suchen und verknüpfen sowie Einträge löschen.
+- Unter „Bubbles“ kannst du Accounts in beliebig vielen Gruppen sammeln. Accounts lassen sich suchen, per Schaltfläche hinzufügen oder per Drag-and-Drop in eine Bubble ziehen.
+- Im „Netzwerk“ kannst du mehrere Bubbles zugleich auswählen. Standardmäßig liegt jeder Account als eine Hauptkarte in einer ausgewählten Bubble. Mit „Alle Überschneidungen anzeigen“ erscheint zusätzlich eine Karte in jeder weiteren ausgewählten Bubble, zu der der Account gehört. Accounts im gemeinsamen Kern sind markiert; unabhängige Bubble-Gruppen werden beim Neuanordnen nach außen gesetzt. Beziehungen zu Accounts außerhalb der Auswahl lassen sich einblenden.
+- „Account zentrieren“ stellt den gewählten Account in die Mitte der Ansicht. Zoom, Bubble- und Account-Anordnung sowie die aktuelle Auswahl werden gespeichert.
+- Account-Notizen, Beziehungen, Bubbles, Mitgliedschaften und Netzwerk-Anordnung werden lokal in der Erweiterung gespeichert. Sie werden nicht automatisch synchronisiert. JSON-Export und -Import enthalten diese Daten. Beim Import kannst du Einträge zusammenführen oder die vorhandenen Daten vollständig ersetzen.
+- Unter [`demo/`](demo/README.md) liegt eine importierbare Beispiel-Bubble mit fiktiven Accounts und SVG-Avataren. Der Ordner `demo/screenshots/` ist für spätere Vorschaubilder vorgesehen.
 
 Die Erweiterung unterstützt Postseiten im Format `/profile/<Handle>/post/<Post-ID>` auf folgenden Weboberflächen:
 
@@ -68,6 +71,6 @@ PDS unter `*.host.bsky.network`, `*.mu.social`, `*.blacksky.app` und `*.eurosky.
 powershell -ExecutionPolicy Bypass -File scripts/build-extension.ps1
 ```
 
-Das Build-Skript prüft die Erweiterungs-Skripte und erzeugt anschließend ein installierbares ZIP unter `downloads/threadline-bsky-edit-detector-v<Version>.zip`. Die Version stammt aus der `manifest.json`.
+Das Build-Skript prüft die Erweiterung und erzeugt das Versions-ZIP unter `downloads/threadline-social-tools-v<Version>.zip`. Außerdem aktualisiert es `threadline-social-tools.zip` im Repository-Stamm. Diese Datei ist der feste GitHub-Downloadlink für die aktuelle Version.
 
-Die ZIP-Dateien werden nicht in Git aufgenommen. Nach einem erfolgreichen Build ersetzt das Skript ein ZIP derselben Versionsnummer, löscht ältere Erweiterungs-ZIPs und behält neuere Versionen.
+Nach einem erfolgreichen Build ersetzt das Skript ein ZIP derselben Versionsnummer, löscht ältere Erweiterungs-ZIPs im Download-Ordner und behält neuere Versionen. Das feste GitHub-ZIP wird bei jedem Build überschrieben und muss mit den Änderungen committet werden, damit der öffentliche Download aktualisiert wird.

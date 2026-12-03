@@ -14,6 +14,8 @@ const relationSearchTimers = new Map();
 const relationSearchGenerations = new Map();
 const relationSearchProfiles = new WeakMap();
 const selectedRelationTargets = new WeakMap();
+let pendingImportData = null;
+let pendingImportFileName = "";
 
 /** Zeigt eine Speicherbestätigung zehn Sekunden lang und startet den Timer neu. @param {HTMLElement} feedback Meldungsfeld der Account-Notiz. @returns {void} */
 function showNoteSavedFeedback(feedback) {
@@ -175,6 +177,14 @@ function getDirectoryInitials(account) {
 
 /** Lädt ein öffentliches Profilbild und stellt bei Netzwerkfehlern den Platzhalter dar. @param {string} did DID des Accounts. @param {HTMLImageElement} image Bildelement in einer Verzeichnis-Karte. @param {HTMLElement} fallback Platzhalter mit Initialen. @returns {Promise<void>} Abschluss der Avatar-Abfrage. */
 async function loadDirectoryAvatar(did, image, fallback) {
+  const savedAccount = directoryData.accounts[did];
+  if (savedAccount && savedAccount.avatar) {
+    image.src = savedAccount.avatar;
+    image.hidden = false;
+    fallback.hidden = true;
+    image.addEventListener("error", handleDirectoryAvatarError, { once: true });
+    return;
+  }
   try {
     let profileRequest = profileRequests.get(did);
     if (!profileRequest) {
@@ -374,10 +384,6 @@ async function saveNewRelationship(card) {
     card.querySelector("[data-search-status]").textContent = "Bitte wähle zuerst einen Account aus der Suche.";
     return;
   }
-  if (!label) {
-    card.querySelector("[data-search-status]").textContent = "Bitte gib einen Beziehungstext ein.";
-    return;
-  }
   try {
     directoryData = await ThreadlineAccountClient.saveRelationship(source, target, label);
     await loadDirectory(source.did, "Beziehung gespeichert.");
@@ -394,10 +400,6 @@ async function saveRelationshipLabel(entry) {
   const target = directoryData.accounts[relationship.toDid];
   const label = entry.querySelector("[data-label]").value.trim();
   const accountCard = entry.closest(".threadline-account-card");
-  if (!label) {
-    accountCard.querySelector("[data-card-feedback]").textContent = "Der Beziehungstext darf nicht leer sein.";
-    return;
-  }
   try {
     directoryData = await ThreadlineAccountClient.saveRelationship(source, target, label);
     await loadDirectory(accountCard.dataset.did, "Beziehungstext gespeichert.");
@@ -445,12 +447,15 @@ async function deleteAccount(card) {
 /** Exportiert die lokale Sammlung als JSON-Datei. Keine Parameter. @returns {Promise<void>} Abschluss des Downloads. */
 async function exportDirectory() {
   const data = await ThreadlineAccountClient.getAll();
+  const networkLayout = await ThreadlineAccountClient.getNetworkLayout();
   const exportData = {
     format: "threadline-account-directory",
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     accounts: data.accounts,
     relationships: data.relationships,
+    bubbles: data.bubbles,
+    networkLayout,
   };
   const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
   const objectUrl = URL.createObjectURL(blob);
@@ -464,7 +469,7 @@ async function exportDirectory() {
   status.textContent = "JSON-Export erstellt.";
 }
 
-/** Liest und validiert eine JSON-Datei und führt deren Einträge zusammen. @param {Event} event Änderungsereignis des Datei-Eingabefeldes. @returns {Promise<void>} Abschluss des Imports. */
+/** Liest und validiert eine JSON-Datei und öffnet die Auswahl für den Importmodus. @param {Event} event Änderungsereignis des Datei-Eingabefeldes. @returns {Promise<void>} Abschluss des Einlesens. */
 async function importDirectory(event) {
   if (!(event.target instanceof HTMLInputElement)) return;
   if (event.target !== page.querySelector("[data-import]")) return;
@@ -476,12 +481,49 @@ async function importDirectory(event) {
     if (!parsed || typeof parsed !== "object" || !parsed.accounts || !Array.isArray(parsed.relationships)) {
       throw new Error("Ungültiges Dateiformat");
     }
-    directoryData = await ThreadlineAccountClient.importData(parsed);
-    renderDirectory(searchInput.value);
-    status.textContent = "JSON-Daten wurden mit dem Verzeichnis zusammengeführt.";
+    pendingImportData = parsed;
+    pendingImportFileName = file.name;
+    page.querySelector("[data-import-file]").textContent = `Datei: ${file.name}`;
+    page.querySelector("[data-import-feedback]").textContent = "";
+    page.querySelector('[name="threadline-import-mode"][value="merge"]').checked = true;
+    page.querySelector("[data-import-dialog]").showModal();
   } catch {
     status.textContent = "JSON-Datei konnte nicht importiert werden. Bitte eine Threadline-Exportdatei auswählen.";
   }
+}
+
+/** Führt den ausgewählten Importmodus aus und aktualisiert das Verzeichnis. Keine Parameter. @returns {Promise<void>} Abschluss des Imports. */
+async function confirmDirectoryImport() {
+  if (!pendingImportData) return;
+  const dialog = page.querySelector("[data-import-dialog]");
+  const modeInput = dialog.querySelector('[name="threadline-import-mode"]:checked');
+  let mode = "merge";
+  if (modeInput && modeInput.value === "replace") mode = "replace";
+  if (mode === "replace") {
+    const confirmed = window.confirm("Alle bisherigen Accounts, Notizen, Beziehungen, Bubbles und die gespeicherte Netzwerkansicht werden gelöscht und durch die Importdatei ersetzt. Fortfahren?");
+    if (!confirmed) return;
+  }
+  try {
+    directoryData = await ThreadlineAccountClient.importData(pendingImportData, mode);
+    dialog.close();
+    renderDirectory(searchInput.value);
+    if (mode === "replace") {
+      status.textContent = `Die gespeicherten Daten wurden durch „${pendingImportFileName}“ ersetzt.`;
+    } else {
+      status.textContent = `Die Daten aus „${pendingImportFileName}“ wurden zusammengeführt.`;
+    }
+    pendingImportData = null;
+    pendingImportFileName = "";
+  } catch {
+    page.querySelector("[data-import-feedback]").textContent = "JSON-Datei konnte nicht importiert werden. Bitte eine Threadline-Exportdatei auswählen.";
+  }
+}
+
+/** Verwirft die eingelesene Importdatei und schließt die Modusauswahl. Keine Parameter. @returns {void} */
+function cancelDirectoryImport() {
+  pendingImportData = null;
+  pendingImportFileName = "";
+  page.querySelector("[data-import-dialog]").close();
 }
 
 /** Verarbeitet Aktionen auf Account-Karten, Suchtreffern und ihren Beziehungen. @param {MouseEvent} event Klickereignis innerhalb des Verzeichnisses. @returns {void} */
@@ -494,6 +536,14 @@ function handleDirectoryClick(event) {
   }
   const button = event.target.closest("button[data-action]");
   if (!button) return;
+  if (button.dataset.action === "cancel-import") {
+    cancelDirectoryImport();
+    return;
+  }
+  if (button.dataset.action === "confirm-import") {
+    void confirmDirectoryImport();
+    return;
+  }
   const accountCard = button.closest(".threadline-account-card");
   const relationshipEntry = button.closest(".threadline-relationship-entry");
   if (button.dataset.action === "export") void exportDirectory();
@@ -526,6 +576,7 @@ function initializeDirectory() {
   page.addEventListener("click", handleDirectoryClick);
   page.addEventListener("change", handleDirectoryChange);
   page.addEventListener("input", handleDirectoryInput);
+  page.querySelector("[data-import-dialog]").addEventListener("cancel", cancelDirectoryImport);
   void loadDirectory("", "");
 }
 

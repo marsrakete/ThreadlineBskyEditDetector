@@ -3,6 +3,13 @@
   font-family: system-ui, sans-serif;
 }
 
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   background: Canvas;
@@ -11,9 +18,14 @@ body {
 
 .threadline-network {
   box-sizing: border-box;
-  width: min(1200px, 100%);
-  margin: 0 auto;
-  padding: 28px 20px 48px;
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
+  flex-direction: column;
+  margin: 0;
+  padding: 20px;
+  overflow: hidden;
 }
 
 .threadline-network h1,
@@ -29,6 +41,7 @@ body {
 }
 
 .threadline-network-header {
+  flex: 0 0 auto;
   justify-content: space-between;
   flex-wrap: wrap;
   margin-bottom: 24px;
@@ -52,11 +65,59 @@ body {
 }
 
 .threadline-network-controls {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex: 0 0 auto;
   display: flex;
   align-items: end;
   gap: 20px;
   flex-wrap: wrap;
   margin-bottom: 16px;
+  padding: 10px 0;
+  background: Canvas;
+}
+
+.threadline-network-bubble-select {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  border-radius: 10px;
+}
+
+.threadline-network-bubble-select[hidden] { display: none; }
+
+.threadline-network-bubble-select legend {
+  padding: 0 5px;
+  font-weight: 650;
+}
+
+.threadline-network-bubble-select [data-bubble-options] {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.threadline-network-bubble-option,
+.threadline-network-external-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px !important;
+  font-size: 13px;
+  font-weight: 500 !important;
+}
+
+.threadline-network-external-toggle {
+  flex-basis: 100%;
+}
+
+.threadline-network-bubble-select input {
+  accent-color: Highlight;
 }
 
 .threadline-network-view-controls {
@@ -92,6 +153,7 @@ body {
 }
 
 .threadline-network-hint {
+  flex: 0 0 auto;
   margin-bottom: 10px;
   color: color-mix(in srgb, CanvasText 68%, transparent);
   font-size: 13px;
@@ -127,15 +189,20 @@ body {
 
 .threadline-network-scroll {
   position: relative;
+  flex: 1 1 0;
   max-width: 100%;
-  max-height: min(72vh, 900px);
-  min-height: 360px;
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
   border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
   border-radius: 14px;
   background: color-mix(in srgb, CanvasText 2%, Canvas);
   cursor: grab;
   touch-action: none;
+}
+
+@media (max-width: 620px) {
+  .threadline-network { padding: 14px 10px; }
 }
 
 .threadline-network.is-dragging .threadline-network-scroll {
@@ -145,8 +212,8 @@ body {
 
 .threadline-network-world {
   position: relative;
-  min-width: 760px;
-  min-height: 540px;
+  min-width: 0;
+  min-height: 0;
 }
 
 .threadline-network-canvas {
@@ -159,7 +226,8 @@ body {
 
 .threadline-network-edges,
 .threadline-network-edge-labels,
-.threadline-network-nodes {
+.threadline-network-nodes,
+.threadline-network-bubble-zones {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -169,7 +237,58 @@ body {
 .threadline-network-edges {
   z-index: 0;
   overflow: visible;
+  pointer-events: none;
 }
+
+.threadline-network-edges[hidden] {
+  display: none;
+}
+
+.threadline-network-edges.is-hidden {
+  visibility: hidden;
+}
+
+.threadline-network-bubble-zones {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.threadline-network-bubble-zone {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid hsl(var(--bubble-hue) 65% 55% / 0.55);
+  border-radius: 50%;
+  background: hsl(var(--bubble-hue) 65% 55% / 0.045);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  transition: left 120ms ease-out, top 120ms ease-out;
+}
+
+.threadline-network-bubble-handle {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  max-width: min(250px, 75%);
+  min-height: 34px;
+  padding: 5px 12px;
+  transform: translateX(-50%);
+  border: 1px solid color-mix(in srgb, Highlight 40%, CanvasText);
+  border-radius: 999px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.threadline-network.is-dragging .threadline-network-bubble-zone,
+.threadline-network.is-dragging .threadline-network-bubble-handle { cursor: grabbing; }
 
 .threadline-network-edges line {
   stroke: color-mix(in srgb, LinkText 60%, CanvasText);
@@ -189,6 +308,17 @@ body {
 .threadline-network-edge-labels {
   z-index: 1;
   pointer-events: none;
+}
+
+.threadline-network-edge-labels[hidden] {
+  display: none;
+}
+
+.threadline-network-label-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .threadline-network-edge-label {
@@ -257,6 +387,34 @@ body {
   box-shadow: 0 0 0 1px color-mix(in srgb, Highlight 30%, transparent);
 }
 
+.threadline-network-node.is-common-core {
+  border-color: color-mix(in srgb, #805ad5 78%, CanvasText);
+  box-shadow: 0 0 0 2px color-mix(in srgb, #805ad5 48%, transparent);
+}
+
+.threadline-network-membership-badge {
+  position: absolute;
+  right: 4px;
+  bottom: -16px;
+  max-width: 172px;
+  padding: 2px 6px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, #805ad5 62%, CanvasText);
+  border-radius: 999px;
+  background: color-mix(in srgb, #805ad5 12%, Canvas);
+  color: CanvasText;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.threadline-network-membership-badge[hidden] {
+  display: none;
+}
+
 .threadline-network-avatar {
   display: grid;
   flex: 0 0 40px;
@@ -294,6 +452,66 @@ img.threadline-network-avatar {
 .threadline-network-node-copy span {
   color: color-mix(in srgb, CanvasText 68%, transparent);
   font-size: 12px;
+}
+
+.threadline-network-account-preview {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(60vh, 420px);
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
+  border-radius: 12px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 8px 26px color-mix(in srgb, CanvasText 24%, transparent);
+  font: 13px/1.45 system-ui, sans-serif;
+  cursor: default;
+}
+
+.threadline-network-preview-avatar {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, LinkText 15%, Canvas);
+  color: LinkText;
+  font-weight: 700;
+}
+
+img.threadline-network-preview-avatar {
+  object-fit: cover;
+}
+
+.threadline-network-preview-avatar[hidden] {
+  display: none;
+}
+
+.threadline-network-preview-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.threadline-network-preview-copy strong,
+.threadline-network-preview-copy > span {
+  overflow-wrap: anywhere;
+}
+
+.threadline-network-preview-copy > span:not(.threadline-network-preview-note) {
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+}
+
+.threadline-network-preview-note {
+  margin-top: 5px;
+  white-space: pre-wrap;
 }
 
 @media (max-width: 620px) {

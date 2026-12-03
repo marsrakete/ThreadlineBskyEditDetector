@@ -3,16 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Threadline Einstellungen</title>
+  <title>Threadline Social Tools</title>
   <link rel="stylesheet" href="settings.css">
 </head>
 <body>
   <template id="threadline-settings-template">
     <main class="threadline-settings">
-      <h1>Threadline Einstellungen</h1>
-      <nav class="threadline-settings-nav" aria-label="Erweiterungsnavigation">
-        <a class="threadline-settings-link" href="network.html" target="_blank" rel="noopener noreferrer">Netzwerk anzeigen</a>
-      </nav>
+      <h1>Threadline Social Tools</h1>
+      <section class="threadline-settings-sociogram" aria-labelledby="sociogram-heading">
+        <h2 id="sociogram-heading">Soziogramm</h2>
+        <p>Deine privaten Account-Notizen, Beziehungen und Bubbles an einem Ort.</p>
+        <nav class="threadline-settings-nav" aria-label="Soziogramm">
+          <a class="threadline-settings-link" href="accounts.html" data-sociogram-page="accounts.html">Accounts &amp; Beziehungen</a>
+          <a class="threadline-settings-link" href="bubbles.html" data-sociogram-page="bubbles.html">Bubbles verwalten</a>
+          <a class="threadline-settings-link" href="network.html" data-sociogram-page="network.html">Soziogramm ansehen</a>
+        </nav>
+      </section>
       <section aria-labelledby="thread-data-heading">
         <h2 id="thread-data-heading">Thread-Daten</h2>
         <label class="threadline-settings-toggle threadline-settings-toggle--plain" for="thread-data-toggle">
@@ -55,11 +61,6 @@
           <small>Verteilt die gewählte Menge zufällig über die gesamte Post-Karte.</small>
         </div>
         <p id="mutual-stardust-status" class="threadline-settings-status" aria-live="polite"></p>
-      </section>
-      <section aria-labelledby="account-directory-heading">
-        <h2 id="account-directory-heading">Persönliche Accounts</h2>
-        <p>Private Notizen und Beziehungen zwischen Accounts verwalten.</p>
-        <a class="threadline-settings-link" href="accounts.html" target="_blank" rel="noopener noreferrer">Account-Verzeichnis öffnen</a>
       </section>
     </main>
   </template>

@@ -95,6 +95,16 @@ const ThreadlineAccountClient = (() => {
     return send("threadline-network-layout-save", { layout });
   }
 
+  /** Speichert Name und Mitglieder einer Bubble. @param {object} bubble Bubble-Datensatz mit ID, Name und Member-DIDs. @param {Array<object>} profiles Optionale Profilmetadaten der Bubble-Mitglieder. @returns {Promise<object>} Aktualisierte Account-Datenbank. */
+  function saveBubble(bubble, profiles) {
+    return send("threadline-accounts-save-bubble", { bubble, profiles });
+  }
+
+  /** Löscht eine Bubble, ohne ihre Accounts oder Beziehungen zu löschen. @param {string} id Bubble-ID. @returns {Promise<object>} Aktualisierte Account-Datenbank. */
+  function removeBubble(id) {
+    return send("threadline-accounts-remove-bubble", { id });
+  }
+
   /** Speichert eine Notiz und die sichtbaren Profildaten zu einem Account. @param {object} profile Öffentliches Account-Profil mit DID. @param {string} note Private Freitextnotiz. @returns {Promise<object>} Aktualisierte Datenbank. */
   function saveNote(profile, note) {
     return send("threadline-accounts-save-note", {
@@ -128,10 +138,10 @@ const ThreadlineAccountClient = (() => {
     return send("threadline-accounts-remove-account", { did });
   }
 
-  /** Führt importierte Daten mit der vorhandenen Sammlung zusammen. @param {object} data Importierte Account-Datenbank. @returns {Promise<object>} Zusammengeführte lokale Datenbank. */
-  function importData(data) {
-    return send("threadline-accounts-import", { data });
+  /** Importiert Daten durch Zusammenführen oder vollständiges Ersetzen. @param {object} data Importierte Account-Datenbank. @param {string} mode Importmodus: merge oder replace. @returns {Promise<object>} Importierte lokale Datenbank. */
+  function importData(data, mode) {
+    return send("threadline-accounts-import", { data, mode });
   }
 
-  return { getAll, getNetworkLayout, getPublicProfile, searchPublicProfiles, saveNetworkLayout, saveNote, saveRelationship, removeRelationship, removeAccount, importData };
+  return { getAll, getNetworkLayout, getPublicProfile, searchPublicProfiles, saveNetworkLayout, saveBubble, removeBubble, saveNote, saveRelationship, removeRelationship, removeAccount, importData };
 })();

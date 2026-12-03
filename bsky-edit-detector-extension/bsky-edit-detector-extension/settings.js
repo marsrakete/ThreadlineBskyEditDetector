@@ -15,6 +15,24 @@ const MIN_MUTUAL_STARDUST_COUNT = 10;
 const MAX_MUTUAL_STARDUST_COUNT = 50;
 const DEFAULT_MUTUAL_STARDUST_COUNT = 20;
 
+/** Öffnet eine Soziogramm-Seite in einem Tab und verwendet einen bereits geöffneten Soziogramm-Tab wieder. @param {string} pageName Dateiname der gewünschten Erweiterungsseite. @returns {Promise<void>} Abschluss der Tab-Navigation. */
+async function openSociogramPage(pageName) {
+  const response = await chrome.runtime.sendMessage({ type: "threadline-open-sociogram-page", pageName });
+  if (!response || !response.ok) throw new Error("Soziogramm-Seite konnte nicht geöffnet werden.");
+}
+
+/** Leitet Klicks auf die Soziogramm-Navigation in einen Erweiterungs-Tab um. @param {MouseEvent} event Klickereignis des Navigationslinks. @returns {void} Verhindert die Popup-interne Navigation. */
+function handleSociogramNavigation(event) {
+  const link = event.target.closest("a[data-sociogram-page]");
+  if (!link) return;
+  event.preventDefault();
+  openSociogramPage(link.dataset.sociogramPage).catch(() => {
+    console.error("Threadline Soziogramm-Seite konnte nicht geöffnet werden.");
+  });
+}
+
+document.addEventListener("click", handleSociogramNavigation);
+
 /** Begrenzt einen gespeicherten Symbolwert auf den erlaubten Bereich. @param {unknown} value Gespeicherter oder eingegebener Wert. @returns {number} Ganze Symbolanzahl zwischen 10 und 50. */
 function normalizeMutualStardustCount(value) {
   const numericValue = Number(value);

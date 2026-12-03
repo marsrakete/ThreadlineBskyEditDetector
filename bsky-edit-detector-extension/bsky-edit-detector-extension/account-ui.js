@@ -94,7 +94,12 @@ const ThreadlineAccountUI = (() => {
     const button = await cloneTemplate("threadline-account-button-template");
     button.dataset.accountAction = action;
     button.setAttribute("aria-label", label);
-    button.textContent = symbol;
+    if (action === "bubble") {
+      const icon = await cloneTemplate("threadline-account-bubble-icon-template");
+      button.appendChild(icon);
+    } else {
+      button.textContent = symbol;
+    }
     button.addEventListener("pointerenter", handleAvatarPreviewEnter);
     button.addEventListener("pointerleave", handleAvatarPreviewLeave);
     button.addEventListener("focus", handleAvatarPreviewEnter);
@@ -102,11 +107,11 @@ const ThreadlineAccountUI = (() => {
     group.appendChild(button);
   }
 
-  /** Öffnet eine Vorschau für Notiz- oder Beziehungsaktionen, wenn der Button betreten oder fokussiert wird. @param {Event} event Pointer- oder Fokusereignis des Aktionsbuttons. @returns {void} */
+  /** Öffnet beim Betreten oder Fokussieren die Vorschau der Notiz, Beziehungen oder Bubble-Mitgliedschaften. @param {Event} event Pointer- oder Fokusereignis des Aktionsbuttons. @returns {void} */
   function handleAvatarPreviewEnter(event) {
     const button = event.currentTarget;
     const action = button.dataset.accountAction;
-    if (action !== "note" && action !== "relationship") return;
+    if (action !== "note" && action !== "relationship" && action !== "bubble") return;
     clearTimeout(previewCloseTimer);
     previewGeneration++;
     const generation = previewGeneration;
@@ -119,7 +124,7 @@ const ThreadlineAccountUI = (() => {
     schedulePreviewClose();
   }
 
-  /** Öffnet das passende Vorschau-Template und blendet veraltete asynchrone Antworten aus. @param {HTMLButtonElement} button Aktionsbutton am Avatar. @param {string} action Notiz- oder Beziehungsaktion. @param {number} generation Aktuelle Vorschauanforderung. @returns {Promise<void>} Abschluss des Renderns. */
+  /** Öffnet die passende Vorschau und blendet veraltete asynchrone Antworten aus. @param {HTMLButtonElement} button Aktionsbutton am Avatar. @param {string} action Notiz-, Beziehungs- oder Bubble-Aktion. @param {number} generation Aktuelle Vorschauanforderung. @returns {Promise<void>} Abschluss des Renderns. */
   async function openAvatarPreview(button, action, generation) {
     const profile = await getProfile(button.closest(".threadline-account-actions").dataset.actor);
     const nextPreview = await cloneTemplate("threadline-account-preview-template");
@@ -129,6 +134,7 @@ const ThreadlineAccountUI = (() => {
     nextPreview.addEventListener("pointerleave", handlePreviewPointerLeave);
     if (action === "note") await renderNotePreview(nextPreview, profile);
     if (action === "relationship") await renderRelationshipPreview(nextPreview, profile);
+    if (action === "bubble") await renderBubblePreview(nextPreview, profile);
     if (generation !== previewGeneration) return;
     if (preview) preview.remove();
     preview = nextPreview;
@@ -142,9 +148,30 @@ const ThreadlineAccountUI = (() => {
     const account = data.accounts[profile.did];
     const note = target.querySelector("[data-preview-note]");
     target.querySelector("[data-preview-relationships]").hidden = true;
+    target.querySelector("[data-preview-bubbles]").hidden = true;
     target.querySelector("[data-preview-empty]").hidden = true;
+    target.querySelector("[data-preview-bubble-empty]").hidden = true;
     if (account && account.note) note.textContent = account.note;
     else note.textContent = "Keine Notiz gespeichert.";
+  }
+
+  /** Zeigt ausschließlich die Bubble-Mitgliedschaften des gewählten Accounts. @param {HTMLElement} target Vorschaucontainer. @param {object} profile Geöffneter Account. @returns {Promise<void>} Abschluss des Lesens und Renderns. */
+  async function renderBubblePreview(target, profile) {
+    const data = await ThreadlineAccountClient.getAll();
+    const bubbles = (data.bubbles || []).filter((bubble) => bubble.memberDids.includes(profile.did));
+    const list = target.querySelector("[data-preview-bubbles]");
+    const empty = target.querySelector("[data-preview-bubble-empty]");
+    target.querySelector("[data-preview-note]").hidden = true;
+    target.querySelector("[data-preview-relationships]").hidden = true;
+    target.querySelector("[data-preview-empty]").hidden = true;
+    list.replaceChildren();
+    for (const bubble of bubbles) {
+      const item = await cloneTemplate("threadline-account-preview-bubble-template");
+      item.textContent = bubble.name;
+      list.appendChild(item);
+    }
+    list.hidden = bubbles.length === 0;
+    empty.hidden = bubbles.length > 0;
   }
 
   /** Rendert Beziehungen mit Avatar, Name und Handle; persönliche Notizen erscheinen nur in der Vorschau des jeweiligen Accounts. @param {HTMLElement} target Vorschaucontainer. @param {object} profile Geöffneter Account. @returns {Promise<void>} Abschluss des Renderns. */
@@ -247,6 +274,7 @@ const ThreadlineAccountUI = (() => {
       await appendAvatarButton(group, "view", "Notiz und Beziehungen anzeigen", "i");
       await appendAvatarButton(group, "note", "Account-Notiz bearbeiten", "✎");
       await appendAvatarButton(group, "relationship", "Beziehung hinzufügen", "↔");
+      await appendAvatarButton(group, "bubble", "Bubble-Mitgliedschaften anzeigen oder Account zu einer Bubble hinzufügen", "");
       target.insertAdjacentElement("afterend", group);
       target.dataset.threadlineAccountActions = "1";
     } catch (error) {
@@ -260,10 +288,42 @@ const ThreadlineAccountUI = (() => {
     const links = document.querySelectorAll(PROFILE_LINK_SELECTOR);
     for (const link of links) {
       if (!link.querySelector("img")) continue;
-      if (!isProfileHoverCardAvatar(link)) continue;
-      void addAvatarActions(link).catch(reportAccountUiError);
+      if (isProfileHoverCardAvatar(link)) {
+        void addAvatarActions(link).catch(reportAccountUiError);
+      } else if (isPostAuthorAvatar(link)) {
+        void addBubbleAvatarAction(link).catch(reportAccountUiError);
+      }
     }
     scanCurrentProfileAvatar();
+  }
+
+  /** Prüft, ob ein Profilbildlink in einer Beitragskarte steht. @param {HTMLAnchorElement} link Profilbildlink. @returns {boolean} Ob der Link zu einem Feed- oder Thread-Beitrag gehört. */
+  function isPostAuthorAvatar(link) {
+    const notification = link.closest('[data-testid="notification"], [data-testid="notificationItem"]');
+    if (notification) return false;
+    const post = link.closest('[data-testid="feedItem"], [data-testid="postThreadItem"]');
+    if (!post) return false;
+    return true;
+  }
+
+  /** Fügt an einem Beitragsavatar ausschließlich die Aktion zum Zuordnen einer Bubble ein. @param {HTMLAnchorElement} link Profilbildlink im Beitrag. @returns {Promise<void>} Abschluss der Schaltflächenerstellung. */
+  async function addBubbleAvatarAction(link) {
+    if (link.dataset.threadlineBubbleAction === "1" || link.dataset.threadlineBubbleAction === "pending") return;
+    if (link.closest(".threadline-account-ui")) return;
+    const actor = getActorFromLink(link);
+    if (!actor) return;
+    link.dataset.threadlineBubbleAction = "pending";
+    const group = document.createElement("span");
+    group.className = "threadline-account-actions threadline-account-actions--bubble threadline-account-ui";
+    group.dataset.actor = actor;
+    try {
+      await appendAvatarButton(group, "bubble", "Bubble-Mitgliedschaften anzeigen oder Account zu einer Bubble hinzufügen", "");
+      link.insertAdjacentElement("afterend", group);
+      link.dataset.threadlineBubbleAction = "1";
+    } catch (error) {
+      delete link.dataset.threadlineBubbleAction;
+      throw error;
+    }
   }
 
   /** Liest den Actor aus einer geöffneten Profiladresse, nicht aus Post- oder Feed-URLs. Keine Parameter. @returns {string|null} Handle oder DID des Profilseiten-Actors. */
@@ -415,6 +475,7 @@ const ThreadlineAccountUI = (() => {
     }
     if (button.dataset.action === "edit-note") void openNoteDialog(activeProfile);
     if (button.dataset.action === "add-relationship") void openRelationshipDialog(activeProfile);
+    if (button.dataset.action === "add-to-bubble") void addAccountToBubble(button);
     if (button.dataset.action === "save-note") void saveNoteFromDialog();
     if (button.dataset.action === "save-relationship") void saveRelationshipFromDialog();
     if (button.classList.contains("threadline-account-result")) selectRelationTarget(button);
@@ -523,6 +584,85 @@ const ThreadlineAccountUI = (() => {
     relationDialog.querySelector("[data-search-input]").addEventListener("input", handleRelationSearchInput);
   }
 
+  /** Öffnet die gespeicherten Bubbles zur Zuordnung des ausgewählten Accounts. @param {object} profile Öffentliches Account-Profil. @returns {Promise<void>} Abschluss des Ladens und Renderns. */
+  async function openBubbleDialog(profile) {
+    const bubbleDialog = await openDialog("threadline-account-bubble-template", profile);
+    const bubblesLink = bubbleDialog.querySelector("[data-bubbles-link]");
+    bubblesLink.href = chrome.runtime.getURL("bubbles.html");
+    bubblesLink.addEventListener("click", handleBubbleManagementNavigation);
+    const feedback = bubbleDialog.querySelector("[data-bubble-feedback]");
+    try {
+      const data = await ThreadlineAccountClient.getAll();
+      if (dialog !== bubbleDialog) return;
+      await renderBubbleOptions(bubbleDialog, data.bubbles || [], profile);
+    } catch {
+      feedback.textContent = "Deine Bubbles konnten nicht geladen werden.";
+    }
+  }
+
+  /** Öffnet die Bubble-Verwaltung über den Erweiterungsdienst statt per Navigation aus der Social-Seite. @param {MouseEvent} event Klick auf den Verwaltungslink im Bubble-Dialog. @returns {void} Verhindert die vom Host blockierte Direktnavigation. */
+  function handleBubbleManagementNavigation(event) {
+    event.preventDefault();
+    const feedback = event.currentTarget.closest("dialog").querySelector("[data-bubble-feedback]");
+    chrome.runtime.sendMessage({ type: "threadline-open-sociogram-page", pageName: "bubbles.html" })
+      .then((response) => {
+        if (!response || !response.ok) throw new Error("Bubble-Verwaltung konnte nicht geöffnet werden.");
+      })
+      .catch(() => {
+        feedback.textContent = "Bubble-Verwaltung konnte nicht geöffnet werden.";
+      });
+  }
+
+  /** Rendert alle Bubbles und markiert bestehende Mitgliedschaften. @param {HTMLDialogElement} bubbleDialog Zuordnungsdialog. @param {Array<object>} bubbles Gespeicherte Bubbles. @param {object} profile Account, der zugeordnet werden soll. @returns {Promise<void>} Abschluss des Renderns. */
+  async function renderBubbleOptions(bubbleDialog, bubbles, profile) {
+    const list = bubbleDialog.querySelector("[data-bubble-list]");
+    list.replaceChildren();
+    for (const bubble of bubbles) {
+      const option = await cloneTemplate("threadline-account-bubble-option-template");
+      const button = option.querySelector("[data-bubble-id]");
+      const isMember = bubble.memberDids.includes(profile.did);
+      button.dataset.bubbleId = bubble.id;
+      button.dataset.action = "add-to-bubble";
+      button.querySelector("[data-bubble-name]").textContent = bubble.name;
+      if (isMember) {
+        button.querySelector("[data-bubble-status]").textContent = "Bereits Mitglied";
+      } else {
+        button.querySelector("[data-bubble-status]").textContent = "Hinzufügen";
+      }
+      button.disabled = isMember;
+      list.appendChild(option);
+    }
+    bubbleDialog.querySelector("[data-bubble-empty]").hidden = bubbles.length > 0;
+  }
+
+  /** Fügt den aktuellen Account der gewählten Bubble hinzu und aktualisiert danach die Liste. @param {HTMLButtonElement} button Ausgewählte Bubble-Schaltfläche. @returns {Promise<void>} Abschluss des Speicherns. */
+  async function addAccountToBubble(button) {
+    const bubbleDialog = dialog;
+    if (!bubbleDialog || !activeProfile) return;
+    const bubbleId = button.dataset.bubbleId;
+    const feedback = bubbleDialog.querySelector("[data-bubble-feedback]");
+    button.disabled = true;
+    feedback.textContent = "Account wird hinzugefügt …";
+    try {
+      const data = await ThreadlineAccountClient.getAll();
+      const bubble = data.bubbles.find((entry) => entry.id === bubbleId);
+      if (!bubble) throw new Error("Bubble nicht gefunden.");
+      if (!bubble.memberDids.includes(activeProfile.did)) {
+        const updatedBubble = { ...bubble, memberDids: bubble.memberDids.concat(activeProfile.did) };
+        const updatedData = await ThreadlineAccountClient.saveBubble(updatedBubble, [activeProfile]);
+        if (dialog !== bubbleDialog) return;
+        await renderBubbleOptions(bubbleDialog, updatedData.bubbles || [], activeProfile);
+        feedback.textContent = `Account zu „${bubble.name}“ hinzugefügt.`;
+      } else {
+        button.querySelector("[data-bubble-status]").textContent = "Bereits Mitglied";
+      }
+    } catch {
+      if (dialog !== bubbleDialog) return;
+      button.disabled = false;
+      feedback.textContent = "Der Account konnte nicht hinzugefügt werden.";
+    }
+  }
+
   /** Wartet kurz nach einer Sucheingabe und startet dann die öffentliche Account-Suche. @param {InputEvent} event Eingabeereignis des Suchfeldes. @returns {void} */
   function handleRelationSearchInput(event) {
     clearTimeout(searchTimer);
@@ -583,7 +723,7 @@ const ThreadlineAccountUI = (() => {
         results.appendChild(item);
       }
       if (relationSearchProfiles.length === 0) feedback.textContent = "Keine passenden Accounts gefunden.";
-      else feedback.textContent = "Account auswählen und Beziehungstext ergänzen.";
+      else feedback.textContent = "Account auswählen. Ein Beziehungstext ist optional.";
     } catch {
       if (generation !== searchGeneration) return;
       feedback.textContent = "Account-Suche derzeit nicht verfügbar.";
@@ -605,10 +745,6 @@ const ThreadlineAccountUI = (() => {
     if (!dialog || !activeProfile || !selectedProfile) return;
     const label = dialog.querySelector("[data-relation-label]").value.trim();
     const feedback = dialog.querySelector("[data-feedback]");
-    if (!label) {
-      feedback.textContent = "Bitte gib einen Beziehungstext ein.";
-      return;
-    }
     try {
       await ThreadlineAccountClient.saveRelationship(activeProfile, selectedProfile, label);
       feedback.textContent = "Beziehung gespeichert.";
@@ -633,6 +769,7 @@ const ThreadlineAccountUI = (() => {
       if (button.dataset.accountAction === "view") await openViewDialog(profile);
       if (button.dataset.accountAction === "note") await openNoteDialog(profile);
       if (button.dataset.accountAction === "relationship") await openRelationshipDialog(profile);
+      if (button.dataset.accountAction === "bubble") await openBubbleDialog(profile);
     } catch {
       console.debug("Threadline Account-UI: Profil konnte nicht geöffnet werden.");
     }

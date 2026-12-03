@@ -1,0 +1,151 @@
+{
+  "format": "threadline-account-directory",
+  "schemaVersion": 2,
+  "exportedAt": "2026-12-03T12:00:00.000Z",
+  "accounts": {
+    "did:plc:demo00000000000000000001": {
+      "did": "did:plc:demo00000000000000000001",
+      "handle": "nora-morgen.example",
+      "displayName": "Nora Morgen",
+      "note": "Hat immer einen guten Buchtipp und einen freien Platz am Fenster.",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "demoAvatarSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"48\" fill=\"#4678c8\"/><text x=\"48\" y=\"56\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#ffffff\">NM</text></svg>"
+    },
+    "did:plc:demo00000000000000000002": {
+      "did": "did:plc:demo00000000000000000002",
+      "handle": "mika-linde.example",
+      "displayName": "Mika Linde",
+      "note": "Sammelt Ideen für kleine Nachbarschaftsprojekte.",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "demoAvatarSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"48\" fill=\"#7b62c7\"/><text x=\"48\" y=\"56\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#ffffff\">ML</text></svg>"
+    },
+    "did:plc:demo00000000000000000003": {
+      "did": "did:plc:demo00000000000000000003",
+      "handle": "ava-sturm.example",
+      "displayName": "Ava Sturm",
+      "note": "Macht Musik und kennt die ruhigen Parks.",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "demoAvatarSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"48\" fill=\"#d66e8a\"/><text x=\"48\" y=\"56\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#ffffff\">AS</text></svg>"
+    },
+    "did:plc:demo00000000000000000004": {
+      "did": "did:plc:demo00000000000000000004",
+      "handle": "jona-fink.example",
+      "displayName": "Jona Fink",
+      "note": "Bringt Menschen aus verschiedenen Ecken zusammen.",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "demoAvatarSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"48\" fill=\"#d58b39\"/><text x=\"48\" y=\"56\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#ffffff\">JF</text></svg>"
+    },
+    "did:plc:demo00000000000000000005": {
+      "did": "did:plc:demo00000000000000000005",
+      "handle": "lio-regen.example",
+      "displayName": "Lio Regen",
+      "note": "Ist am liebsten draußen, auch wenn es nieselt.",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "demoAvatarSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"48\" fill=\"#398b79\"/><text x=\"48\" y=\"56\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#ffffff\">LR</text></svg>"
+    },
+    "did:plc:demo00000000000000000006": {
+      "did": "did:plc:demo00000000000000000006",
+      "handle": "tessa-klee.example",
+      "displayName": "Tessa Klee",
+      "note": "Teilt gern Fotos von allem, was gerade wächst.",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "demoAvatarSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"48\" fill=\"#b85c52\"/><text x=\"48\" y=\"56\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#ffffff\">TK</text></svg>"
+    },
+    "did:plc:demo00000000000000000007": {
+      "did": "did:plc:demo00000000000000000007",
+      "handle": "sami-wolke.example",
+      "displayName": "Sami Wolke",
+      "note": "Hat Ableger für alle, die ein bisschen Grün brauchen.",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "demoAvatarSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"48\" fill=\"#508fbd\"/><text x=\"48\" y=\"56\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#ffffff\">SW</text></svg>"
+    },
+    "did:plc:demo00000000000000000008": {
+      "did": "did:plc:demo00000000000000000008",
+      "handle": "edda-stern.example",
+      "displayName": "Edda Stern",
+      "note": "Entdeckt gern neue Cafés und kleine Bühnen.",
+      "updatedAt": "2026-12-03T12:00:00.000Z",
+      "demoAvatarSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"48\" fill=\"#a56aa8\"/><text x=\"48\" y=\"56\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#ffffff\">ES</text></svg>"
+    }
+  },
+  "relationships": [
+    {
+      "id": "did:plc:demo00000000000000000001->did:plc:demo00000000000000000002",
+      "fromDid": "did:plc:demo00000000000000000001",
+      "toDid": "did:plc:demo00000000000000000002",
+      "label": "tauscht Buchtipps",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    },
+    {
+      "id": "did:plc:demo00000000000000000002->did:plc:demo00000000000000000001",
+      "fromDid": "did:plc:demo00000000000000000002",
+      "toDid": "did:plc:demo00000000000000000001",
+      "label": "kennt vom Lesekreis",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    },
+    {
+      "id": "did:plc:demo00000000000000000003->did:plc:demo00000000000000000002",
+      "fromDid": "did:plc:demo00000000000000000003",
+      "toDid": "did:plc:demo00000000000000000002",
+      "label": "macht Musik mit",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    },
+    {
+      "id": "did:plc:demo00000000000000000004->did:plc:demo00000000000000000001",
+      "fromDid": "did:plc:demo00000000000000000004",
+      "toDid": "did:plc:demo00000000000000000001",
+      "label": "aus dem Buchclub",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    },
+    {
+      "id": "did:plc:demo00000000000000000005->did:plc:demo00000000000000000006",
+      "fromDid": "did:plc:demo00000000000000000005",
+      "toDid": "did:plc:demo00000000000000000006",
+      "label": "geht gern wandern",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    },
+    {
+      "id": "did:plc:demo00000000000000000006->did:plc:demo00000000000000000002",
+      "fromDid": "did:plc:demo00000000000000000006",
+      "toDid": "did:plc:demo00000000000000000002",
+      "label": "fotografiert zusammen",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    },
+    {
+      "id": "did:plc:demo00000000000000000007->did:plc:demo00000000000000000001",
+      "fromDid": "did:plc:demo00000000000000000007",
+      "toDid": "did:plc:demo00000000000000000001",
+      "label": "tauscht Pflanzentipps",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    },
+    {
+      "id": "did:plc:demo00000000000000000008->did:plc:demo00000000000000000005",
+      "fromDid": "did:plc:demo00000000000000000008",
+      "toDid": "did:plc:demo00000000000000000005",
+      "label": "vom Kulturabend",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    }
+  ],
+  "bubbles": [
+    {
+      "id": "wort-wolke",
+      "name": "Wort & Wolke",
+      "memberDids": [
+        "did:plc:demo00000000000000000001",
+        "did:plc:demo00000000000000000002",
+        "did:plc:demo00000000000000000003",
+        "did:plc:demo00000000000000000004"
+      ]
+    },
+    {
+      "id": "wald-wandel",
+      "name": "Wald & Wandel",
+      "memberDids": [
+        "did:plc:demo00000000000000000001",
+        "did:plc:demo00000000000000000002",
+        "did:plc:demo00000000000000000005",
+        "did:plc:demo00000000000000000006"
+      ]
+    }
+  ]
+}

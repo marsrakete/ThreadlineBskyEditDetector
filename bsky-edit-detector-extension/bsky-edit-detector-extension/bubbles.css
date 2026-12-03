@@ -1,0 +1,142 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.threadline-bubbles {
+  box-sizing: border-box;
+  width: min(1050px, 100%);
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+.threadline-bubbles h1,
+.threadline-bubbles h2,
+.threadline-bubbles h3,
+.threadline-bubbles p {
+  margin-top: 0;
+}
+
+.threadline-bubbles-header,
+.threadline-bubbles-header nav,
+.threadline-bubble-name-editor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.threadline-bubbles-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.threadline-bubbles-header h1 { margin-bottom: 4px; }
+.threadline-bubbles-header p { margin-bottom: 0; color: color-mix(in srgb, CanvasText 68%, transparent); }
+.threadline-bubbles-header nav { flex-wrap: wrap; }
+.threadline-bubbles a { color: LinkText; }
+
+.threadline-bubbles-create {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, CanvasText 3%, Canvas);
+}
+
+.threadline-bubbles-create label,
+.threadline-bubble-name-editor label,
+.threadline-bubble-search label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.threadline-bubbles-create input,
+.threadline-bubble-name-editor input,
+.threadline-bubble-search input {
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+}
+
+.threadline-bubbles-create input { min-width: min(320px, 80vw); }
+.threadline-bubble-name-editor input { min-width: min(280px, 70vw); }
+
+.threadline-bubbles button {
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+  border-radius: 8px;
+  background: ButtonFace;
+  color: ButtonText;
+  font: inherit;
+  cursor: pointer;
+}
+
+.threadline-bubbles button:hover,
+.threadline-bubbles button:focus-visible {
+  border-color: Highlight;
+  outline: 2px solid color-mix(in srgb, Highlight 38%, transparent);
+  outline-offset: 1px;
+}
+
+.threadline-bubbles-status { min-height: 1.4em; margin: 10px 0; }
+.threadline-bubbles-list { display: grid; gap: 12px; }
+
+.threadline-bubble-card {
+  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, CanvasText 2%, Canvas);
+  overflow: clip;
+}
+
+.threadline-bubble-card[open] { border-color: color-mix(in srgb, Highlight 50%, CanvasText); }
+.threadline-bubble-card > summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style-position: inside; }
+.threadline-bubble-summary-name { font-weight: 700; }
+.threadline-bubble-summary-count { color: color-mix(in srgb, CanvasText 65%, transparent); font-size: 13px; }
+.threadline-bubble-summary-avatars { display: flex; margin-left: auto; }
+.threadline-bubble-summary-avatars img,
+.threadline-bubble-summary-avatars span { width: 30px; height: 30px; margin-left: -7px; border: 2px solid Canvas; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, LinkText 18%, Canvas); }
+
+.threadline-bubble-editor { display: grid; gap: 14px; padding: 0 16px 18px; }
+.threadline-bubble-name-editor { flex-wrap: wrap; padding-top: 4px; }
+.threadline-bubble-danger { margin-left: auto; }
+.threadline-bubbles .threadline-bubble-danger { color: #b42318; }
+.threadline-bubble-drop-hint { margin-bottom: 6px; color: color-mix(in srgb, CanvasText 65%, transparent); font-size: 13px; }
+.threadline-bubble-members,
+.threadline-bubble-results { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.threadline-bubble-person { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px; border: 1px solid color-mix(in srgb, CanvasText 14%, transparent); border-radius: 10px; background: Canvas; }
+.threadline-bubble-person[draggable="true"] { cursor: grab; }
+.threadline-bubble-person img,
+.threadline-bubble-avatar-fallback { display: grid; flex: 0 0 38px; place-items: center; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, LinkText 15%, Canvas); color: LinkText; font-size: 13px; font-weight: 700; }
+.threadline-bubble-person img[hidden] { display: none; }
+.threadline-bubble-person-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.threadline-bubble-person-copy strong,
+.threadline-bubble-person-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.threadline-bubble-person-copy small { color: color-mix(in srgb, CanvasText 65%, transparent); }
+.threadline-bubble-search { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, CanvasText 14%, transparent); }
+.threadline-bubble-search h3 { margin-bottom: 0; }
+.threadline-bubble-search label { max-width: 520px; }
+.threadline-bubble-search p { min-height: 1.2em; margin: 0; font-size: 13px; }
+.threadline-bubble-card.is-drop-target { outline: 3px solid Highlight; outline-offset: -3px; }
+
+@media (max-width: 620px) {
+  .threadline-bubbles { padding: 20px 12px 32px; }
+  .threadline-bubble-name-editor > button { flex: 1; }
+  .threadline-bubble-danger { margin-left: 0; }
+}

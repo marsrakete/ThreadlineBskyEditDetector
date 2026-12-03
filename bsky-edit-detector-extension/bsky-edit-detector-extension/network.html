@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Threadline · Account-Netzwerk</title>
+  <title>Threadline · Bubbles · Netzwerk</title>
   <link rel="stylesheet" href="network.css">
 </head>
 <body>
@@ -11,22 +11,33 @@
     <main class="threadline-network">
       <header class="threadline-network-header">
         <div>
-          <h1>Account-Netzwerk</h1>
-          <p>Deine gespeicherten Beziehungen zwischen Accounts.</p>
+          <h1>Bubbles · Netzwerk</h1>
+          <p>Gruppen, Überschneidungen und gespeicherte Beziehungen erkunden.</p>
         </div>
         <nav aria-label="Erweiterungsnavigation">
+          <a href="bubbles.html">Bubbles verwalten</a>
           <a href="accounts.html">Account-Verzeichnis</a>
           <a href="settings.html">Einstellungen</a>
         </nav>
       </header>
       <section class="threadline-network-controls" aria-label="Netzwerk-Auswahl">
+        <fieldset class="threadline-network-bubble-select" data-bubble-select>
+          <legend>Bubbles anzeigen</legend>
+          <div data-bubble-options></div>
+          <label class="threadline-network-external-toggle"><input type="checkbox" data-show-external> Accounts außerhalb der Auswahl anzeigen</label>
+          <label class="threadline-network-external-toggle"><input type="checkbox" data-show-all-overlaps> Alle Überschneidungen anzeigen</label>
+        </fieldset>
         <label for="threadline-network-center">Account im Fokus
           <select id="threadline-network-center" data-center></select>
         </label>
         <div class="threadline-network-view-controls" aria-label="Netzwerkansicht">
+          <label class="threadline-network-label-toggle"><input type="checkbox" data-show-edge-labels checked> Beziehungstexte anzeigen</label>
+          <label class="threadline-network-label-toggle"><input type="checkbox" data-show-edge-arrows checked> Beziehungspfeile anzeigen</label>
           <button type="button" data-zoom-out aria-label="Verkleinern" title="Verkleinern">−</button>
           <output data-zoom-level aria-live="polite">100%</output>
           <button type="button" data-zoom-in aria-label="Vergrößern" title="Vergrößern">+</button>
+          <button type="button" data-reset-layout title="Ordnet die Bubbles und Accounts dieser Ansicht neu an und passt die Kreise an">Accounts neu anordnen</button>
+          <button type="button" data-fit-view title="Alle sichtbaren Accounts und Bubbles in den verfügbaren Bereich einpassen">Ansicht auf Anzeige anpassen</button>
           <button type="button" data-focus-center title="Account in die Mitte setzen und die anderen Accounts darum anordnen">Account zentrieren</button>
         </div>
         <p data-status aria-live="polite"></p>
@@ -36,9 +47,10 @@
       <div class="threadline-network-scroll" data-network-scroll>
         <div class="threadline-network-world" data-network-world>
           <div class="threadline-network-canvas" data-network-canvas>
+            <div class="threadline-network-bubble-zones" data-bubble-zones aria-label="Bubble-Bereiche"></div>
             <svg class="threadline-network-edges" data-edges aria-hidden="true">
               <defs>
-                <marker id="threadline-network-arrow" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+                <marker id="threadline-network-arrow" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth">
                   <path d="M0,0 L10,4 L0,8 z"></path>
                 </marker>
               </defs>
@@ -60,11 +72,34 @@
         <strong data-name></strong>
         <span data-handle></span>
       </span>
+      <span class="threadline-network-membership-badge" data-membership-badge hidden></span>
     </button>
+  </template>
+
+  <template id="threadline-network-account-preview-template">
+    <aside class="threadline-network-account-preview" data-network-preview role="tooltip">
+      <img class="threadline-network-preview-avatar" data-preview-avatar alt="" hidden>
+      <span class="threadline-network-preview-avatar threadline-network-preview-initials" data-preview-initials aria-hidden="true"></span>
+      <span class="threadline-network-preview-copy">
+        <strong data-preview-name></strong>
+        <span data-preview-handle></span>
+        <span class="threadline-network-preview-note" data-preview-note></span>
+      </span>
+    </aside>
   </template>
 
   <template id="threadline-network-edge-label-template">
     <span class="threadline-network-edge-label"><span data-label></span></span>
+  </template>
+
+  <template id="threadline-network-bubble-option-template">
+    <label class="threadline-network-bubble-option"><input type="checkbox" data-bubble-id><span data-bubble-name></span></label>
+  </template>
+
+  <template id="threadline-network-bubble-zone-template">
+    <section class="threadline-network-bubble-zone">
+      <button type="button" class="threadline-network-bubble-handle" data-bubble-handle></button>
+    </section>
   </template>
 
   <script src="account-client.js"></script>

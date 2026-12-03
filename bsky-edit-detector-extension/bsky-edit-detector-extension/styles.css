@@ -214,6 +214,16 @@
   color: rgb(55, 48, 163);
 }
 
+.threadline-account-bubble-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .threadline-account-dialog {
   box-sizing: border-box;
   width: min(460px, calc(100vw - 32px));
@@ -239,6 +249,35 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.threadline-account-bubble-list {
+  display: grid;
+  gap: 7px;
+  max-height: 45vh;
+  margin: 14px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.threadline-account-dialog .threadline-account-bubble-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.threadline-account-bubble-option small {
+  flex: 0 0 auto;
+  color: color-mix(in srgb, CanvasText 65%, transparent);
+}
+
+.threadline-account-dialog [data-bubbles-link] {
+  color: LinkText;
+  cursor: pointer;
 }
 
 .threadline-account-dialog-header h2 {
@@ -403,6 +442,26 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.threadline-account-preview-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.threadline-account-preview-bubbles[hidden] {
+  display: none;
+}
+
+.threadline-account-preview-bubble {
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, Highlight 35%, CanvasText 20%);
+  border-radius: 999px;
+  background: color-mix(in srgb, Highlight 10%, Canvas);
 }
 
 .threadline-account-preview-relationship {

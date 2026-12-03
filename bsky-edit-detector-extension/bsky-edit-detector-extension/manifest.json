@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Threadline Bluesky Edit & PDS Status",
-  "version": "0.10.0",
-  "description": "Edit details, WSocial signals and PDS status for Bluesky, Mu, Cope, Blacksky and Eurosky. https://github.com/marsrakete/ThreadlineBskyEditDetector",
+  "name": "Threadline Social Tools",
+  "version": "0.11.9",
+  "description": "Track post edits and PDS health. Save private notes, relationships, and Bubbles for Bluesky, Mu, Cope, Blacksky, and Eurosky.",
   "permissions": [
     "storage"
   ],
@@ -32,7 +32,7 @@
   },
   "action": {
     "default_popup": "settings.html",
-    "default_title": "Threadline Einstellungen"
+    "default_title": "Threadline Social Tools"
   },
   "content_scripts": [
     {

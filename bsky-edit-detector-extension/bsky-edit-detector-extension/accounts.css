@@ -110,6 +110,58 @@ body {
   margin-top: 6px;
 }
 
+.threadline-import-dialog {
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 32px));
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
+  border-radius: 14px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 18px 56px color-mix(in srgb, CanvasText 24%, transparent);
+}
+
+.threadline-import-dialog::backdrop {
+  background: color-mix(in srgb, CanvasText 38%, transparent);
+}
+
+.threadline-import-dialog h2 {
+  margin: 0 0 8px;
+}
+
+.threadline-import-dialog fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  border-radius: 10px;
+}
+
+.threadline-import-dialog fieldset label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.threadline-import-dialog fieldset p {
+  margin: -5px 0 8px 26px;
+  color: color-mix(in srgb, CanvasText 72%, transparent);
+}
+
+.threadline-import-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.threadline-import-dialog [data-action="confirm-import"] {
+  border-color: Highlight;
+  background: Highlight;
+  color: HighlightText;
+}
+
 .threadline-accounts-status {
   min-height: 1.5em;
   color: color-mix(in srgb, CanvasText 72%, transparent);

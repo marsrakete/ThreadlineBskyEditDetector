@@ -12,10 +12,11 @@
       <header class="threadline-accounts-header">
         <div>
           <h1>Account-Verzeichnis</h1>
-          <p>Deine privaten Account-Notizen und Beziehungen.</p>
+          <p>Alle gespeicherten Accounts. Notizen und Beziehungen kannst du für jeden Account ergänzen.</p>
         </div>
         <nav class="threadline-accounts-nav" aria-label="Erweiterungsnavigation">
-          <a href="network.html">Netzwerk anzeigen</a>
+          <a href="bubbles.html">Bubbles verwalten</a>
+          <a href="network.html">Bubbles ansehen</a>
           <a href="settings.html">Zurück zu den Einstellungen</a>
         </nav>
       </header>
@@ -28,6 +29,22 @@
           <input type="file" data-import accept="application/json,.json">
         </label>
       </section>
+      <dialog class="threadline-import-dialog" data-import-dialog aria-labelledby="threadline-import-title">
+        <h2 id="threadline-import-title">JSON-Daten importieren</h2>
+        <p data-import-file></p>
+        <fieldset>
+          <legend>Wie sollen die Daten übernommen werden?</legend>
+          <label><input type="radio" name="threadline-import-mode" value="merge" checked> Zusammenführen</label>
+          <p>Neue Einträge hinzufügen und Einträge mit derselben ID durch die Importdaten aktualisieren.</p>
+          <label><input type="radio" name="threadline-import-mode" value="replace"> Bestehende Daten ersetzen</label>
+          <p>Alle gespeicherten Accounts, Notizen, Beziehungen und Bubbles durch die Importdaten ersetzen.</p>
+        </fieldset>
+        <p data-import-feedback role="status" aria-live="polite"></p>
+        <footer>
+          <button type="button" data-action="cancel-import">Abbrechen</button>
+          <button type="button" data-action="confirm-import">Importieren</button>
+        </footer>
+      </dialog>
       <p class="threadline-accounts-status" data-status aria-live="polite"></p>
       <section class="threadline-directory-section">
         <h2>Accounts</h2>

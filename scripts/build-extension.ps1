@@ -45,6 +45,7 @@ function Invoke-ExtensionChecks {
     (Join-Path $extensionPath "account-client.js"),
     (Join-Path $extensionPath "account-ui.js"),
     (Join-Path $extensionPath "accounts.js"),
+    (Join-Path $extensionPath "bubbles.js"),
     (Join-Path $extensionPath "network.js")
   )
   foreach ($scriptPath in $scriptPaths) {
@@ -53,7 +54,7 @@ function Invoke-ExtensionChecks {
       throw "Syntaxprüfung fehlgeschlagen: $scriptPath"
     }
   }
-  foreach ($checkPath in @("scripts\check-server-status.cjs", "scripts\check-pds-health.cjs", "scripts\check-content-runtime.cjs", "scripts\check-reply-cid.cjs", "scripts\check-agent-rules.cjs")) {
+  foreach ($checkPath in @("scripts\check-server-status.cjs", "scripts\check-pds-health.cjs", "scripts\check-content-runtime.cjs", "scripts\check-reply-cid.cjs", "scripts\check-bubbles.cjs", "scripts\check-agent-rules.cjs")) {
     & node (Join-Path $ProjectPath $checkPath)
     if ($LASTEXITCODE -ne 0) {
       throw "Prüfung fehlgeschlagen: $checkPath"
@@ -97,8 +98,8 @@ function New-ExtensionArchive {
 
   New-Item -ItemType Directory -Force -Path $DownloadPath | Out-Null
   $archiveVersion = ConvertTo-ArchiveVersion -Version $Version
-  $archivePath = Join-Path $DownloadPath "threadline-bsky-edit-detector-v$Version.zip"
-  $temporaryArchivePath = Join-Path ([System.IO.Path]::GetTempPath()) "threadline-bsky-edit-detector-$([guid]::NewGuid()).zip"
+  $archivePath = Join-Path $DownloadPath "threadline-social-tools-v$Version.zip"
+  $temporaryArchivePath = Join-Path ([System.IO.Path]::GetTempPath()) "threadline-social-tools-$([guid]::NewGuid()).zip"
 
   try {
     Compress-Archive -Path (Join-Path $ExtensionPath "*") -DestinationPath $temporaryArchivePath -CompressionLevel Optimal
@@ -113,8 +114,8 @@ function New-ExtensionArchive {
     }
   }
 
-  foreach ($candidate in Get-ChildItem -LiteralPath $DownloadPath -File -Filter "threadline-bsky-edit-detector-v*.zip") {
-    if ($candidate.Name -notmatch "^threadline-bsky-edit-detector-v(?<version>\d+(\.\d+){1,3})\.zip$") {
+  foreach ($candidate in Get-ChildItem -LiteralPath $DownloadPath -File -Filter "threadline-social-tools-v*.zip") {
+    if ($candidate.Name -notmatch "^threadline-social-tools-v(?<version>\d+(\.\d+){1,3})\.zip$") {
       continue
     }
     $candidateVersion = ConvertTo-ArchiveVersion -Version $Matches.version
@@ -129,7 +130,7 @@ $projectPath = Split-Path -Parent $PSScriptRoot
 $extensionPath = Join-Path $projectPath "bsky-edit-detector-extension\bsky-edit-detector-extension"
 $manifestPath = Join-Path $extensionPath "manifest.json"
 $downloadPath = Join-Path $projectPath "downloads"
-$stableArchivePath = Join-Path $projectPath "bsky-edit-detector-extension.zip"
+$stableArchivePath = Join-Path $projectPath "threadline-social-tools.zip"
 
 if (!(Test-Path -LiteralPath $manifestPath)) {
   throw "Erweiterungsmanifest nicht gefunden: $manifestPath"

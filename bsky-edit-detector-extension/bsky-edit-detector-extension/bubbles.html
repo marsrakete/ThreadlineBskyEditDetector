@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Threadline · Bubbles</title>
+  <link rel="stylesheet" href="bubbles.css">
+</head>
+<body>
+  <template id="threadline-bubbles-page-template">
+    <main class="threadline-bubbles">
+      <header class="threadline-bubbles-header">
+        <div>
+          <h1>Bubbles</h1>
+          <p>Ordne Accounts in Gruppen ein. Ein Account kann mehreren Bubbles angehören.</p>
+        </div>
+        <nav aria-label="Erweiterungsnavigation">
+          <a href="network.html">Bubbles ansehen</a>
+          <a href="accounts.html">Account-Verzeichnis</a>
+          <a href="settings.html">Einstellungen</a>
+        </nav>
+      </header>
+      <form class="threadline-bubbles-create" data-create-form>
+        <label for="threadline-new-bubble-name">Neue Bubble</label>
+        <input id="threadline-new-bubble-name" data-new-name maxlength="100" required placeholder="Name der Bubble">
+        <button type="submit">Bubble erstellen</button>
+      </form>
+      <p class="threadline-bubbles-status" data-status role="status" aria-live="polite"></p>
+      <section aria-labelledby="threadline-bubbles-list-heading">
+        <h2 id="threadline-bubbles-list-heading">Deine Bubbles</h2>
+        <p data-empty hidden>Noch keine Bubbles angelegt.</p>
+        <div class="threadline-bubbles-list" data-list></div>
+      </section>
+    </main>
+  </template>
+  <template id="threadline-bubble-card-template">
+    <details class="threadline-bubble-card">
+      <summary>
+        <span class="threadline-bubble-summary-name" data-summary-name></span>
+        <span class="threadline-bubble-summary-count" data-summary-count></span>
+        <span class="threadline-bubble-summary-avatars" data-summary-avatars aria-hidden="true"></span>
+      </summary>
+      <div class="threadline-bubble-editor">
+        <div class="threadline-bubble-name-editor">
+          <label>Bubble-Name <input type="text" data-name maxlength="100"></label>
+          <button type="button" data-action="save-name">Name speichern</button>
+          <button type="button" class="threadline-bubble-danger" data-action="delete">Bubble löschen</button>
+        </div>
+        <h3>Mitglieder</h3>
+        <p class="threadline-bubble-drop-hint">Accounts hierher ziehen oder unten über „Hinzufügen“ zuordnen.</p>
+        <ul class="threadline-bubble-members" data-members></ul>
+        <section class="threadline-bubble-search">
+          <h3>Account hinzufügen</h3>
+          <label>Account suchen
+            <input type="search" data-search autocomplete="off" placeholder="Name oder Handle">
+          </label>
+          <p data-search-status aria-live="polite"></p>
+          <ul class="threadline-bubble-results" data-results></ul>
+        </section>
+      </div>
+    </details>
+  </template>
+  <template id="threadline-bubble-member-template">
+    <li class="threadline-bubble-person" draggable="true">
+      <img data-avatar alt="" hidden>
+      <span class="threadline-bubble-avatar-fallback" data-fallback aria-hidden="true"></span>
+      <span class="threadline-bubble-person-copy"><strong data-name></strong><small data-handle></small></span>
+      <button type="button" data-action="remove-member">Entfernen</button>
+    </li>
+  </template>
+  <template id="threadline-bubble-result-template">
+    <li class="threadline-bubble-person" draggable="true">
+      <img data-avatar alt="" hidden>
+      <span class="threadline-bubble-avatar-fallback" data-fallback aria-hidden="true"></span>
+      <span class="threadline-bubble-person-copy"><strong data-name></strong><small data-handle></small></span>
+      <button type="button" data-action="add-member">Hinzufügen</button>
+    </li>
+  </template>
+  <script src="account-client.js"></script>
+  <script src="bubbles.js"></script>
+</body>
+</html>
